@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>正在探索中...</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body, html {
+            width: 100%; height: 100%; overflow: hidden;
+            font-family: "SimSun", "Songti SC", serif;
+            background-color: #4a1818; /* 兜底背景色 */
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        /* 统一容器适配 */
+        .app-container {
+            position: relative;
+            height: 100vh; width: 56.25vh; /* 锁定 9:16 */
+            background: url('./assets/loading/加载页面背景.jpg') no-repeat center center;
+            background-size: cover;
+            box-shadow: 0 0 50px rgba(0,0,0,0.8);
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            overflow: hidden;
+        }
+
+        .paper-cut-wrapper {
+            width: 70%; max-width: 300px; 
+            margin-bottom: 5vh;
+            /* 稍微上移一点视觉中心 */
+            transform: translateY(-5vh);
+        }
+
+        .paper-cut-img {
+            width: 100%; display: block;
+            filter: drop-shadow(0 0.5vh 1vh rgba(0,0,0,0.2));
+            transition: opacity 0.5s ease-in-out;
+        }
+
+        .progress-section {
+            width: 85%; position: relative;
+            display: flex; flex-direction: column; align-items: center;
+        }
+
+        .dragon-mascot {
+            position: absolute; width: 8vh; 
+            bottom: 3vh; left: 0;
+            transform: translateX(-50%); z-index: 10;
+            transition: left 0.1s linear;
+            animation: float 1.5s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(-0.5vh); }
+        }
+
+        .progress-bar-container {
+            width: 100%; height: 2.5vh; position: relative;
+            background: url('./assets/loading/进度条/进度条的底.png') no-repeat center;
+            background-size: 100% 100%; border-radius: 2vh;
+        }
+
+        .progress-fill {
+            height: 100%; width: 0%;
+            background: url('./assets/loading/进度条/进度条.png') no-repeat left center;
+            background-size: cover; border-radius: 2vh;
+            transition: width 0.1s linear;
+        }
+
+        .text-area {
+            display: flex; justify-content: space-between;
+            width: 100%; margin-top: 1.5vh; 
+            font-size: 2vh; /* 适配字体 */
+            font-weight: bold; color: #333;
+            text-shadow: 0 0 5px rgba(255, 255, 255, 0.8);
+        }
+
+        .loading-text { letter-spacing: 2px; }
+        .percentage { font-family: 'Times New Roman', serif; }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .blink-text {
+            animation: blink 1.5s infinite ease-in-out;
+            color: #c0392b; cursor: pointer;
+        }
+        
+        /* 移动端适配：宽度占满 */
+        @media (max-aspect-ratio: 9/16) {
+            .app-container { width: 100vw; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="paper-cut-wrapper">
+            <img id="paperCut" src="./assets/common/轮换剪纸/1.png" alt="剪纸" class="paper-cut-img">
+        </div>
+
+        <div class="progress-section">
+            <img id="dragon" src="./assets/loading/小龙形象.png" alt="loading mascot" class="dragon-mascot">
+            
+            <div class="progress-bar-container">
+                <div id="progressFill" class="progress-fill"></div>
+            </div>
+
+            <div class="text-area">
+                <span class="loading-text">进入探索中......</span>
+                <span id="percentText" class="percentage">0%</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 保持原有JS逻辑不变
+        const paperCutImages = Array.from({length: 16}, (_, i) => `${i + 1}.png`);
+        const pathPrefix = './assets/common/轮换剪纸/';
+        
+        const assetsToPreload = [
+            './assets/cover/封面底图.png',
+            './assets/cover/蔚剪风华.png',
+            './assets/cover/简介.png',
+            './assets/cover/开始按钮.png',
+            './assets/coming/剪纸展示全貌.png',
+            './assets/coming/剪纸展示框框架.png',
+            './assets/common/手指点击.png',
+            './assets/coming/对话框.png',
+            './assets/coming/名字框.png',
+            './assets/coming/小龙立着.png',
+            './assets/coming/跳过.png',
+            './assets/coming/音效.png',
+            './assets/coming/音量.png',
+            './assets/music/静谧山水.mp3'
+        ];
+
+        let currentImageIndex = 0;
+        let imagesLoadedCount = 0;
+        let isResourcesReady = false;
+
+        const paperCutEl = document.getElementById('paperCut');
+        const progressFillEl = document.getElementById('progressFill');
+        const dragonEl = document.getElementById('dragon');
+        const percentTextEl = document.getElementById('percentText');
+        const textSpanEl = document.querySelector('.loading-text');
+
+        function rotatePaperCuts() {
+            setInterval(() => {
+                paperCutEl.style.opacity = 0;
+                setTimeout(() => {
+                    currentImageIndex = (currentImageIndex + 1) % paperCutImages.length;
+                    paperCutEl.src = pathPrefix + paperCutImages[currentImageIndex];
+                    paperCutEl.style.opacity = 1;
+                }, 500);
+            }, 2500);
+        }
+
+        function startPreloading() {
+            if (assetsToPreload.length === 0) {
+                isResourcesReady = true;
+                return;
+            }
+            assetsToPreload.forEach(src => {
+                if (src.endsWith('.mp3')) {
+                    const audio = new Audio();
+                    audio.src = src;
+                    audio.oncanplaythrough = audio.onerror = () => { checkLoad(); };
+                } else {
+                    const img = new Image();
+                    img.src = src;
+                    img.onload = img.onerror = () => { checkLoad(); };
+                }
+            });
+        }
+        
+        function checkLoad() {
+            imagesLoadedCount++;
+            if (imagesLoadedCount >= assetsToPreload.length) { isResourcesReady = true; }
+        }
+
+        function simulateLoading() {
+            let progress = 0;
+            const minDuration = 2500;
+            const startTime = Date.now();
+            const timer = setInterval(() => {
+                const timePassed = Date.now() - startTime;
+                if (isResourcesReady && timePassed > minDuration) {
+                    progress += 5;
+                } else {
+                    if (progress < 90) { progress += Math.random() * 1.5; }
+                }
+
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(timer);
+                    updateUI(progress);
+                    onLoadComplete();
+                } else {
+                    updateUI(progress);
+                }
+            }, 50); 
+        }
+
+        function updateUI(value) {
+            const percentage = Math.floor(value);
+            progressFillEl.style.width = value + '%';
+            dragonEl.style.left = value + '%';
+            percentTextEl.innerText = percentage + '%';
+        }
+
+        function onLoadComplete() {
+            textSpanEl.innerText = "点击任意处开启旅程";
+            textSpanEl.classList.add('blink-text');
+            document.body.style.cursor = "pointer";
+
+            document.addEventListener('click', function() {
+                window.location.href = 'home.html'; 
+            }, { once: true });
+        }
+
+        window.onload = function() {
+            rotatePaperCuts();
+            startPreloading();
+            simulateLoading();
+        };
+    </script>
+</body>
+</html>

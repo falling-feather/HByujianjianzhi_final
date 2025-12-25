@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>工艺流程</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body, html {
+            width: 100%; height: 100%;
+            overflow: hidden;
+            font-family: "SimSun", "Songti SC", serif;
+            background-color: #4a1818; 
+            display: flex; justify-content: center; align-items: center;
+            cursor: none; 
+        }
+
+        .app-container {
+            position: relative; 
+            height: 100vh; width: 56.25vh;
+            background: url('./assets/Introduction/背景.png') no-repeat center center;
+            background-size: cover;
+            box-shadow: 0 0 50px rgba(0,0,0,0.8);
+            display: flex; flex-direction: column;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .bg-overlay {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.65); 
+            z-index: 1;
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 4vh; left: 3vh;
+            width: 4.5vh; height: 4.5vh;
+            background: rgba(255, 255, 255, 0.2);
+            border: 0.2vh solid #fff;
+            border-radius: 50%;
+            color: #fff; font-size: 2.5vh; font-weight: bold;
+            display: flex; justify-content: center; align-items: center;
+            cursor: none; z-index: 100;
+            text-decoration: none;
+        }
+
+        .page-header {
+            position: relative; z-index: 10;
+            margin-top: 8vh; 
+            text-align: center;
+        }
+        
+        .header-text {
+            font-size: 3.5vh;
+            font-weight: bold;
+            color: #f0e68c; 
+            letter-spacing: 0.5vh;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+        }
+
+        .diagram-wrapper {
+            position: relative;
+            z-index: 10;
+            width: 60%; 
+            height: auto;
+            margin-top: -2vh; 
+            top: -2vh;
+            display: flex; justify-content: center; align-items: center;
+            flex: 1; 
+        }
+
+        .base-diagram {
+            width: 100%; height: auto;
+            object-fit: contain;
+            opacity: 0.95;
+        }
+
+        .item-group {
+            position: absolute;
+            width: 0; height: 0;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        .icon-img {
+            width: 5.5vh; height: 5.5vh; 
+            object-fit: contain;
+            animation: floatIcon 3s ease-in-out infinite;
+            cursor: none;
+            z-index: 5;
+        }
+
+        .text-box {
+            position: absolute;
+            white-space: nowrap;
+            color: #fff;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+            display: flex; flex-direction: column;
+            justify-content: center;
+        }
+
+        .step-num { 
+            font-size: 1.3vh; 
+            color: #ddd; 
+            margin-bottom: 0.3vh;
+        }
+        
+        .step-name { 
+            font-size: 2.6vh; 
+            font-weight: bold; 
+            letter-spacing: 0.2vh; 
+        }
+
+        .text-on-right {
+            left: 10vh; 
+            text-align: left;
+            align-items: flex-start;
+        }
+
+        .text-on-left {
+            right: 10vh; 
+            text-align: right;
+            align-items: flex-end;
+        }
+
+        /* 坐标定位 */
+        .pos-1 { top: 15%; left: 26%; }
+        .pos-2 { top: 32%; left: 81%; }
+        .pos-3 { top: 46%; left: 20%; }
+        .pos-4 { top: 58%; left: 81%; }
+        .pos-5 { top: 71%; left: 20%; }
+        .pos-6 { top: 86%; left: 80%; }
+
+        .clickable-area {
+            position: absolute;
+            width: 8vh; height: 8vh;
+            border-radius: 50%;
+            cursor: none;
+            z-index: 20;
+        }
+
+        /* 手指指引样式 (保持常驻，不消失) */
+        .hand-pointer {
+            position: absolute;
+            bottom: -8vh; right: -3vh;
+            width: 4vh; height: auto;
+            animation: pointMove 1.5s infinite ease-in-out;
+            pointer-events: none;
+            z-index: 30;
+        }
+
+        @keyframes floatIcon {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-0.5vh); }
+        }
+
+        @keyframes pointMove {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(-0.8vh, -0.8vh); }
+        }
+
+        #custom-cursor {
+            position: fixed; top: 0; left: 0;
+            width: 5vh; pointer-events: none;
+            z-index: 9999; transform: translate(-50%, -50%);
+            transition: opacity 0.2s ease-out;
+            opacity: 1;
+        }
+
+        @media (max-aspect-ratio: 9/16) {
+            .app-container { width: 100vw; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <div class="bg-overlay"></div>
+
+    <a href="coming.html" class="back-btn">←</a>
+
+    <div class="page-header">
+        <h1 class="header-text">工艺流程展示</h1>
+    </div>
+
+    <div class="diagram-wrapper">
+        
+        <img src="./assets/Introduction/工艺步骤.png" class="base-diagram" alt="连线图">
+
+        <div class="item-group pos-1">
+            <div class="clickable-area" onclick="window.location.href='pen.html'"></div>
+            <img src="./assets/Introduction/铅笔.png" class="icon-img" style="transform: rotate(-45deg);">
+            <div class="text-box text-on-right">
+                <span class="step-num">步骤一</span>
+                <span class="step-name">画样</span>
+            </div>
+            <img src="./assets/Introduction/手指.png" class="hand-pointer">
+        </div>
+
+        <div class="item-group pos-2">
+            <img src="./assets/Introduction/纸钉.png" class="icon-img" style="transform: rotate(45deg);">
+            <div class="text-box text-on-left">
+                <span class="step-num">步骤二</span>
+                <span class="step-name">钉纸</span>
+            </div>
+        </div>
+
+        <div class="item-group pos-3">
+            <div class="clickable-area" onclick="window.location.href='water.html'"></div>
+            <img src="./assets/Introduction/水桶.png" class="icon-img">
+            <div class="text-box text-on-right">
+                <span class="step-num">步骤三</span>
+                <span class="step-name">浸水</span>
+            </div>
+        </div>
+
+        <div class="item-group pos-4">
+            <img src="./assets/Introduction/蜡烛.png" class="icon-img">
+            <div class="text-box text-on-left">
+                <span class="step-num">步骤四</span>
+                <span class="step-name">熏样</span>
+            </div>
+        </div>
+
+        <div class="item-group pos-5">
+            <img src="./assets/Introduction/刻刀.png" class="icon-img" style="transform: rotate(-45deg);">
+            <div class="text-box text-on-right">
+                <span class="step-num">步骤五</span>
+                <span class="step-name">刻样</span>
+            </div>
+        </div>
+
+        <div class="item-group pos-6">
+            <img src="./assets/Introduction/毛笔.png" class="icon-img" style="transform: rotate(45deg);">
+            <div class="text-box text-on-left">
+                <span class="step-num">步骤六</span>
+                <span class="step-name">点染</span>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<img id="custom-cursor" src="./assets/water/UI相关/手指点击.png" alt="Cursor">
+
+<script>
+    // --- 光标跟随与自动消失逻辑 (针对 #custom-cursor) ---
+    const cursor = document.getElementById('custom-cursor');
+    let cursorHideTimer = null; 
+
+    function resetCursorTimer() {
+        cursor.style.opacity = 1;
+        if (cursorHideTimer) clearTimeout(cursorHideTimer);
+        // 2秒无操作后，光标消失
+        cursorHideTimer = setTimeout(() => { cursor.style.opacity = 0; }, 1500);
+    }
+
+    function updateCursorPos(x, y) {
+        cursor.style.left = x + 'px';
+        cursor.style.top = y + 'px';
+        resetCursorTimer(); 
+    }
+
+    document.addEventListener('mousemove', (e) => { updateCursorPos(e.clientX, e.clientY); });
+    document.addEventListener('touchmove', (e) => { if(e.touches.length > 0) updateCursorPos(e.touches[0].clientX, e.touches[0].clientY); }, {passive: false});
+    
+    document.addEventListener('mousedown', () => { cursor.style.transform = 'translate(-50%, -50%) scale(0.9)'; });
+    document.addEventListener('touchstart', () => { cursor.style.transform = 'translate(-50%, -50%) scale(0.9)'; }, {passive: false});
+    document.addEventListener('mouseup', () => { cursor.style.transform = 'translate(-50%, -50%) scale(1)'; });
+    document.addEventListener('touchend', () => { cursor.style.transform = 'translate(-50%, -50%) scale(1)'; });
+</script>
+
+</body>
+</html>

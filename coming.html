@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>剪纸非遗互动</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body, html {
+            width: 100%; height: 100%;
+            overflow: hidden;
+            font-family: "SimSun", "Songti SC", serif;
+            background-color: #4a1818; 
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        .app-container {
+            position: relative; 
+            z-index: 10;
+            height: 100vh; 
+            width: 56.25vh; 
+            background-image: url('./assets/loading/加载页面背景.jpg');
+            background-repeat: no-repeat;
+            background-position: center center;
+            background-size: cover; 
+            box-shadow: 0 0 50px rgba(0,0,0,0.8);
+            overflow: hidden;
+        }
+
+        .ui-layer {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .top-bar {
+            position: absolute;
+            top: 4vh; right: 3vh;
+            display: flex; gap: 1.5vh;
+            pointer-events: auto;
+        }
+
+        .icon-btn-img {
+            width: 4.5vh; height: 4.5vh;
+            object-fit: contain; cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .icon-btn-img:active { transform: scale(0.9); }
+
+        .dialog-container {
+            position: absolute;
+            bottom: 5vh; 
+            left: 50%;
+            transform: translateX(-50%);
+            width: 88%;
+            pointer-events: auto;
+        }
+
+        .mascot {
+            position: absolute;
+            top: -6.5vh; left: -1vh;
+            width: 11vh; height: auto;
+            z-index: 40;
+            filter: drop-shadow(2px 2px 0px rgba(255,255,255,0.5));
+        }
+
+        .dialog-content-box {
+            position: relative; width: 100%;
+            background: url('./assets/coming/对话框.png') no-repeat center bottom;
+            background-size: 100% 100%; 
+            padding: 2.5vh 3vh 3vh 12vh; 
+            min-height: 8vh;
+            display: flex; align-items: center; 
+        }
+
+        #typing-text {
+            font-family: "STZhongsong", "华文中宋", "SimSun", serif; 
+            font-size: 2vh; 
+            line-height: 1.4; 
+            color: #ffffff;
+            font-weight: bold;
+            margin: 0; 
+        }
+
+        .skip-img-btn {
+            position: absolute; 
+            bottom: -3.5vh; 
+            right: 0;
+            width: 9vh; height: auto; 
+            cursor: pointer;
+            z-index: 50; transition: transform 0.1s;
+        }
+        .skip-img-btn:active { transform: scale(0.95); }
+
+        .stage-area {
+            position: absolute;
+            top: 38%; 
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%; 
+            height: 50vh; 
+            display: flex; justify-content: center; align-items: center;
+            z-index: 20;
+        }
+
+        .exhibition-frame {
+            position: relative;
+            width: 90%; 
+            aspect-ratio: 0.947; 
+            background: url('./assets/coming/剪纸展示框框架.png') no-repeat center center;
+            background-size: 100% 100%;
+            overflow: hidden;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        .animation-placeholder {
+            width: calc(100% * 16 * 1.5);
+            height: calc(100% * 1.5);
+            
+            transform: translate(-50%, -50%) rotate(45deg);
+            position: absolute;
+            top: 50%; left: 50%;
+            transform-origin: center center;
+            
+            display: grid;
+            grid-template-columns: repeat(64, 1fr); 
+            grid-template-rows: repeat(4, 1fr);
+            
+            gap: 10px;
+            overflow: hidden;
+        }
+
+        .grid-item {
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            width: 100%; height: 100%;
+            cursor: url('./assets/water/手指点击.png') 0 0, pointer;
+            pointer-events: auto;
+        }
+
+        @keyframes row1Animation {
+            0% { 
+                transform: translateX(0) rotate(-45deg) scale(1.28); 
+                opacity: 1; 
+            }
+            100% { 
+                transform: translateX(calc(-50% - 5px)) rotate(-45deg) scale(1.28); 
+                opacity: 1; 
+            }
+        }
+
+        @keyframes row2Animation {
+            0% { 
+                transform: translateX(calc(-50% - 5px)) rotate(-45deg) scale(1.28); 
+                opacity: 1; 
+            }
+            100% { 
+                transform: translateX(0) rotate(-45deg) scale(1.28); 
+                opacity: 1; 
+            }
+        }
+
+        /* 8倍时长，保持速度不变 */
+        .grid-item.row-1,
+        .grid-item.row-3 {
+            animation: row1Animation 26.64s infinite linear;
+        }
+
+        .grid-item.row-2,
+        .grid-item.row-4 {
+            animation: row2Animation 26.64s infinite linear;
+        }
+
+        @media (max-aspect-ratio: 9/16) {
+            .app-container { width: 100vw; }
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="bgm" src="./assets/music/静谧山水.mp3" loop autoplay></audio>
+
+    <div class="app-container">
+        
+        <div class="ui-layer">
+            <div class="top-bar">
+                <img src="./assets/coming/音效.png" class="icon-btn-img" alt="音效" onclick="toggleSFX(this)">
+                <img src="./assets/coming/音量.png" class="icon-btn-img" alt="音乐" onclick="toggleBGM(this)">
+            </div>
+
+            <div class="dialog-container">
+                <img src="./assets/coming/小龙立着.png" class="mascot" alt="福珑">
+                <div class="dialog-content-box">
+                    <p id="typing-text"></p>
+                </div>
+                <img src="./assets/coming/跳过.png" class="skip-img-btn" onclick="window.location.href='Introduction.html'">
+            </div>
+        </div>
+
+        <div class="stage-area">
+            <div class="exhibition-frame">
+                <div class="animation-placeholder" id="grid-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const fullText = "蔚县剪纸起源于明代，河北省蔚县地方传统手工剪纸技艺，国家级非物质文化遗产代表性项目之一。";
+        const textElement = document.getElementById('typing-text');
+        
+        function generateGridItems() {
+            const container = document.getElementById('grid-container');
+            let htmlContent = '';
+            const rowBaseIds = [0, 4, 8, 12]; 
+            
+            for(let row = 1; row <= 4; row++) {
+                const baseId = rowBaseIds[row - 1]; 
+                for(let col = 1; col <= 64; col++) {
+                    const offset = (col - 1) % 4;
+                    const imgId = baseId + offset + 1; 
+                    htmlContent += `<div class="grid-item row-${row} col-${col}" style="background-image: url('assets/coming/剪纸/${imgId}.png');"></div>`;
+                }
+            }
+            container.innerHTML = htmlContent;
+        }
+        generateGridItems();
+
+        function typeWriter(text, i) {
+            if (i < text.length) {
+                textElement.innerHTML += text.charAt(i);
+                setTimeout(() => typeWriter(text, i + 1), 100);
+            }
+        }
+
+        const bgm = document.getElementById('bgm');
+        let isBgmPlaying = true;
+
+        function toggleBGM(btn) {
+            if (isBgmPlaying) {
+                bgm.pause();
+                btn.style.opacity = "0.5";
+            } else {
+                bgm.play();
+                btn.style.opacity = "1";
+            }
+            isBgmPlaying = !isBgmPlaying;
+        }
+
+        function toggleSFX(btn) {
+            btn.style.opacity = (btn.style.opacity === "0.5") ? "1" : "0.5";
+        }
+
+        function redirectToWater(element) {
+            const bgImage = element.style.backgroundImage;
+            const imageNumber = bgImage.match(/(\d+)\.png/)[1];
+            window.location.href = `water.html?image=${imageNumber}`;
+        }
+
+        window.onload = function() {
+            setTimeout(() => { typeWriter(fullText, 0); }, 500);
+            bgm.play().catch(() => {
+                isBgmPlaying = false;
+                document.querySelector('.icon-btn-img[alt="音乐"]').style.opacity = "0.5";
+            });
+            document.body.addEventListener('click', () => {
+                if(!isBgmPlaying && bgm.paused) {
+                    bgm.play();
+                    isBgmPlaying = true;
+                    document.querySelector('.icon-btn-img[alt="音乐"]').style.opacity = "1";
+                }
+            }, { once: true });
+            
+            document.getElementById('grid-container').addEventListener('click', function(e) {
+                if(e.target.classList.contains('grid-item')) {
+                    redirectToWater(e.target);
+                }
+            });
+        };
+    </script>
+</body>
+</html>

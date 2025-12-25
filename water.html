@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>浸水步骤</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            width: 100vw; height: 100vh; overflow: hidden;
+            background-color: #4a1818; /* 兜底色 */
+            font-family: "SimSun", "Songti SC", serif;
+            display: flex; justify-content: center; align-items: center;
+            cursor: none; /* 保持无鼠标 */
+        }
+
+        /* 统一容器 */
+        .app-container {
+            position: relative;
+            height: 100vh; width: 56.25vh;
+            background: #fff;
+            display: flex; flex-direction: column; /* 纵向弹性布局 */
+            box-shadow: 0 0 50px rgba(0,0,0,0.8);
+            overflow: hidden;
+        }
+
+        /* --- Header (顶部栏) --- */
+        .header {
+            /* 固定高度占比，防止挤压 */
+            height: 12vh; width: 100%;
+            display: flex; justify-content: space-between;
+            align-items: flex-start; padding: 2vh 2.5vh;
+            position: relative; z-index: 20; flex-shrink: 0;
+        }
+
+        .header-left-group {
+            display: flex; flex-direction: column;
+            gap: 1vh; align-items: flex-start;
+        }
+
+        .back-btn {
+            width: 4.5vh; height: 4.5vh;
+            background: #b34d00; border-radius: 0.8vh;
+            color: #fff; font-size: 2.5vh; font-weight: bold;
+            display: flex; justify-content: center; align-items: center;
+            border: 0.3vh solid #fff; cursor: pointer;
+        }
+
+        .page-title-text {
+            font-size: 2vh; font-weight: bold; color: #333;
+            background-color: #ffcc00; padding: 0.5vh 2vh;
+            border-radius: 2.5vh; border: 0.3vh solid #fff;
+            box-shadow: 0.3vh 0.3vh 0.6vh rgba(0,0,0,0.1); letter-spacing: 0.2vh;
+        }
+
+        .steps-group {
+            display: flex; align-items: center; gap: 0.3vh; margin-top: 0.5vh; 
+        }
+
+        .step-item {
+            position: relative; width: 5vh; height: 5vh;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        .step-bg { position: absolute; width: 100%; height: 100%; object-fit: contain; z-index: 1; }
+        .step-text { position: relative; width: 60%; z-index: 2; }
+        
+        .step-connector {
+            width: 2vh; height: 0.8vh;
+            background: url('./assets/water/UI相关/步骤间的进度条.png') no-repeat center;
+            background-size: contain; background-color: #b34d00; 
+        }
+
+        /* --- Workspace (中间工作区 - 自适应高度) --- */
+        .workspace {
+            flex: 1; /* 占据剩余所有空间 */
+            position: relative;
+            display: flex; justify-content: center; align-items: center;
+            padding: 2vh; 
+            overflow: hidden;
+        }
+
+        .paper-bg {
+            /* 保持比例，同时限制最大宽高 */
+            width: auto; height: auto;
+            max-width: 90%; max-height: 90%; 
+            aspect-ratio: 16/25;
+            background: url('./assets/water/UI相关/底面.png') no-repeat center center;
+            background-size: 100% 100%;
+            position: relative;
+            display: flex; justify-content: center; align-items: center;
+            box-shadow: 0 1vh 3vh rgba(0,0,0,0.1);
+        }
+
+        #paper-cut-img {
+            width: 70%; height: auto; max-height: 80%;
+            object-fit: contain; transition: filter 0.5s; z-index: 5;
+        }
+
+        /* --- Toolbar (底部工具栏) --- */
+        .toolbar {
+            flex-shrink: 0; /* 不许缩小 */
+            width: 95%; height: 14vh; /* 高度写死 VH */
+            margin: 0 auto 2vh auto; border-radius: 1.5vh;
+            background: url('./assets/water/UI相关/工具栏的底.png') no-repeat center center;
+            background-size: 100% 100%;
+            display: flex; align-items: center; padding: 1vh;
+            position: relative; z-index: 30;
+            box-shadow: 0 0.5vh 1.5vh rgba(0,0,0,0.2); 
+        }
+
+        .tools-group {
+            flex: 1; display: flex; justify-content: space-around;
+            align-items: center; height: 100%;
+        }
+
+        .tool-item {
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: 0.5vh; height: 100%; min-width: 6vh;
+        }
+
+        .tool-upper-box {
+            position: relative; width: 7vh; height: 7vh;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        .tool-base-bg {
+            position: absolute; width: 100%; height: 100%;
+            background: url('./assets/water/UI相关/工具的底.png') no-repeat center center;
+            background-size: contain; z-index: 0;
+        }
+
+        .tool-icon-inner {
+            z-index: 2; width: 4.5vh; height: 4.5vh;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        .placeholder-text { font-size: 1.5vh; color: #333; font-weight: bold; }
+        .tool-img-bucket { width: 100%; height: 100%; object-fit: contain; }
+        .tool-label-img {
+            height: 1.8vh; width: auto; object-fit: contain;
+        }
+
+        .divider {
+            width: 0.5vh; height: 80%;
+            background: url('./assets/water/UI相关/分割线.png') no-repeat center;
+            background-size: 100% 100%; margin: 0 1.5vh; flex-shrink: 0;
+        }
+
+        .sidebar-title {
+            width: 5vh; height: 100%;
+            display: flex; justify-content: center; align-items: center;
+            flex-shrink: 0;
+        }
+        .sidebar-title img { height: 9vh; width: auto; object-fit: contain; }
+
+        /* --- 交互元素 --- */
+        #custom-cursor {
+            position: fixed; top: 0; left: 0;
+            width: 5vh; pointer-events: none;
+            z-index: 9999; transform: translate(-50%, -50%);
+            transition: opacity 0.2s ease-out;
+            opacity: 1;
+        }
+
+        #drag-bucket {
+            position: fixed; width: 8vh; height: auto;
+            pointer-events: none; z-index: 100;
+            display: none; transform: rotate(-10deg); 
+        }
+        #pouring-bucket {
+            position: absolute; width: 10vh; height: auto;
+            z-index: 50; display: none; bottom: 15%; right: 15%; 
+        }
+
+        @media (max-aspect-ratio: 9/16) {
+            .app-container { width: 100vw; }
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <div class="header-left-group">
+            <div class="back-btn" onclick="window.location.href='coming.html'">←</div>
+            <div class="page-title-text">花鸟虫鱼</div>
+        </div>
+
+        <div class="steps-group">
+            <div class="step-item">
+                <img src="./assets/water/UI相关/上方已进行的步骤.png" class="step-bg">
+                <img src="./assets/water/涉及文字/画文字.png" class="step-text">
+            </div>
+            <div class="step-connector"></div>
+            
+            <div class="step-item">
+                <img src="./assets/water/UI相关/上方已进行的步骤.png" class="step-bg">
+                <img src="./assets/water/涉及文字/钉文字.png" class="step-text">
+            </div>
+            <div class="step-connector"></div>
+
+            <div class="step-item">
+                <img src="./assets/water/UI相关/上方已进行的步骤.png" class="step-bg">
+                <img src="./assets/water/涉及文字/浸文字.png" class="step-text">
+            </div>
+        </div>
+    </div>
+
+    <div class="workspace">
+        <div class="paper-bg" id="drop-zone">
+            <img id="paper-cut-img" src="./assets/water/UI相关/浸水前的剪纸.png" alt="剪纸">
+            <img id="pouring-bucket" src="./assets/water/UI相关/拖动后松手的水桶.png">
+        </div>
+    </div>
+
+    <div class="toolbar">
+        <div class="tools-group">
+            <div class="tool-item">
+                <div class="tool-upper-box">
+                    <div class="tool-base-bg"></div>
+                    <div class="tool-icon-inner"><span class="placeholder-text">铅笔</span></div>
+                </div>
+                <img src="./assets/water/涉及文字/铅笔文字.png" class="tool-label-img">
+            </div>
+
+            <div class="tool-item">
+                <div class="tool-upper-box">
+                    <div class="tool-base-bg"></div>
+                    <div class="tool-icon-inner"><span class="placeholder-text">纸钉</span></div>
+                </div>
+                <img src="./assets/water/涉及文字/纸钉文字.png" class="tool-label-img">
+            </div>
+
+            <div class="tool-item" id="bucket-tool">
+                <div class="tool-upper-box">
+                    <div class="tool-base-bg"></div>
+                    <div class="tool-icon-inner">
+                        <img src="./assets/water/UI相关/工具栏中的水桶.png" class="tool-img-bucket">
+                    </div>
+                </div>
+                <img src="./assets/water/涉及文字/水桶文字.png" class="tool-label-img">
+            </div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="sidebar-title">
+            <img src="./assets/water/涉及文字/工具栏文字.png" alt="工具栏">
+        </div>
+    </div>
+</div>
+
+<img id="custom-cursor" src="./assets/water/UI相关/手指点击.png" alt="Hand">
+<img id="drag-bucket" src="./assets/water/UI相关/工具栏中的水桶.png" alt="Dragging Bucket">
+
+<script>
+    // JS 逻辑保持不变
+    const cursor = document.getElementById('custom-cursor');
+    const bucketTool = document.getElementById('bucket-tool');
+    const dragBucket = document.getElementById('drag-bucket');
+    const dropZone = document.getElementById('drop-zone');
+    const mainPaper = document.getElementById('paper-cut-img');
+    const pouringBucket = document.getElementById('pouring-bucket');
+    
+    let isDragging = false;
+    let cursorHideTimer = null; 
+
+    function resetCursorTimer() {
+        if (isDragging) { cursor.style.opacity = 0; return; }
+        cursor.style.opacity = 1;
+        if (cursorHideTimer) clearTimeout(cursorHideTimer);
+        cursorHideTimer = setTimeout(() => { cursor.style.opacity = 0; }, 300); 
+    }
+
+    function updateCursorPos(x, y) {
+        cursor.style.left = x + 'px';
+        cursor.style.top = y + 'px';
+        resetCursorTimer(); 
+    }
+
+    document.addEventListener('mousemove', (e) => { updateCursorPos(e.clientX, e.clientY); });
+    document.addEventListener('touchmove', (e) => { if(e.touches.length > 0) updateCursorPos(e.touches[0].clientX, e.touches[0].clientY); }, {passive: false});
+
+    document.addEventListener('mousedown', () => { cursor.style.transform = 'translate(-50%, -50%) scale(0.9)'; resetCursorTimer(); });
+    document.addEventListener('touchstart', () => { cursor.style.transform = 'translate(-50%, -50%) scale(0.9)'; }, {passive: false});
+    document.addEventListener('mouseup', () => { cursor.style.transform = 'translate(-50%, -50%) scale(1)'; });
+    document.addEventListener('touchend', () => { cursor.style.transform = 'translate(-50%, -50%) scale(1)'; resetCursorTimer(); });
+
+    function getEventPos(e) {
+        if (e.touches && e.touches.length > 0) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        return { x: e.clientX, y: e.clientY };
+    }
+
+    function startDrag(e) {
+        e.preventDefault();
+        isDragging = true;
+        const pos = getEventPos(e);
+        dragBucket.style.display = 'block';
+        dragBucket.style.left = pos.x + 'px';
+        dragBucket.style.top = pos.y + 'px';
+        cursor.style.opacity = 0; 
+        if (cursorHideTimer) clearTimeout(cursorHideTimer); 
+    }
+
+    function moveDrag(e) {
+        if (!isDragging) return;
+        e.preventDefault();
+        const pos = getEventPos(e);
+        dragBucket.style.left = pos.x + 'px';
+        dragBucket.style.top = pos.y + 'px';
+    }
+
+    function endDrag(e) {
+        if (!isDragging) return;
+        isDragging = false;
+        dragBucket.style.display = 'none';
+        resetCursorTimer();
+
+        const rect = dropZone.getBoundingClientRect();
+        let pos = e.changedTouches ? { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY } : { x: e.clientX, y: e.clientY };
+
+        if (pos.x > rect.left && pos.x < rect.right && pos.y > rect.top && pos.y < rect.bottom) {
+            performSoaking();
+        }
+    }
+
+    function performSoaking() {
+        pouringBucket.style.display = 'block';
+        setTimeout(() => {
+            mainPaper.src = "./assets/water/UI相关/浸水后的剪纸.png";
+            mainPaper.style.filter = "sepia(0.3) brightness(0.9)"; 
+            setTimeout(() => { pouringBucket.style.display = 'none'; }, 1000);
+        }, 500);
+    }
+
+    bucketTool.addEventListener('mousedown', startDrag);
+    bucketTool.addEventListener('touchstart', startDrag, {passive: false});
+    document.addEventListener('mousemove', moveDrag);
+    document.addEventListener('touchmove', moveDrag, {passive: false});
+    document.addEventListener('mouseup', endDrag);
+    document.addEventListener('touchend', endDrag);
+</script>
+
+</body>
+</html>
