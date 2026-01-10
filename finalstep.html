@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>最终制作 - 点染</title>
+    <style>
+        /* --- 基础设置 --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
+        
+        body {
+            width: 100vw; height: 100vh; overflow: hidden;
+            background-color: #4a1818;
+            font-family: "SimSun", "Songti SC", serif;
+            display: flex; justify-content: center; align-items: center;
+            cursor: none;
+            user-select: none;
+        }
+
+        /* --- 主容器 --- */
+        .app-container {
+            position: relative;
+            height: 100vh; width: 56.25vh; /* 9:16 比例 */
+            background-image: url('./assets/Introduction/背景.png');
+            background-size: 100% 100%;
+            display: flex; flex-direction: column;
+            box-shadow: 0 0 50px rgba(0,0,0,0.8);
+            overflow: hidden;
+        }
+
+        /* --- 顶部栏 (完全复刻 water.html) --- */
+        .header {
+            height: 12vh; width: 100%;
+            display: flex; justify-content: space-between;
+            align-items: flex-start; padding: 2vh 2.5vh;
+            position: relative; z-index: 20; flex-shrink: 0;
+        }
+
+        .header-left-group {
+            display: flex; flex-direction: column;
+            gap: 1vh; align-items: flex-start;
+        }
+
+        .back-btn {
+            width: 4.5vh; height: 4.5vh;
+            background: #b34d00; border-radius: 0.8vh;
+            color: #fff; font-size: 2.5vh; font-weight: bold;
+            display: flex; justify-content: center; align-items: center;
+            border: 0.3vh solid #fff; cursor: pointer;
+        }
+
+        .page-title-text {
+            font-size: 2vh; font-weight: bold; color: #333;
+            background-color: #ffcc00; padding: 0.5vh 2vh;
+            border-radius: 2.5vh; border: 0.3vh solid #fff;
+            box-shadow: 0.3vh 0.3vh 0.6vh rgba(0,0,0,0.1); letter-spacing: 0.2vh;
+        }
+
+        .steps-group {
+            display: flex; align-items: center; gap: 0.3vh; margin-top: 0.5vh; 
+        }
+
+        .step-item {
+            position: relative; width: 5vh; height: 5vh;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        .step-char {
+            position: relative; z-index: 2; font-size: 2.2vh;
+            font-weight: bold; color: #7a7a7a; display: block; line-height: 1;
+        }
+        
+        /* 激活状态：深色文字 */
+        .step-item.is-done .step-char { color: #333; }
+
+        .step-bg { position: absolute; width: 100%; height: 100%; object-fit: contain; z-index: 1; }
+        
+        /* 步骤进度：默认浅灰，完成后恢复原色 */
+        .step-item img { filter: grayscale(1) brightness(0.85) contrast(0.95); }
+        .step-item.is-done img { filter: none; }
+
+        .step-connector {
+            width: 2vh; height: 0.8vh;
+            background: url('./assets/water/UI相关/步骤间的进度条.png') no-repeat center;
+            background-size: contain; background-color: #b34d00; 
+            filter: grayscale(1) brightness(0.85) contrast(0.95);
+        }
+        .step-connector.is-done { filter: none; }
+
+
+        /* --- 工作区 (画布) --- */
+        .workspace {
+            flex: 1; position: relative; width: 100%;
+            display: flex; justify-content: center; align-items: center;
+            overflow: hidden;
+        }
+
+        /* 纸张容器 */
+        .paper-wrapper {
+            position: relative;
+            width: 80%; height: auto; aspect-ratio: 9/16;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        /* 线稿层 */
+        #layer-fish-outline { 
+            width: 100%; height: 100%;
+            object-fit: contain;
+            transform: scale(0.75);
+            z-index: 5;
+        }
+
+        /* 染色层容器 */
+        #dye-container {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 6; pointer-events: none;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .dye-layer {
+            position: absolute; width: 100%; height: 100%;
+            object-fit: contain; mix-blend-mode: multiply; 
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0.75);
+            opacity: 0; transition: opacity 0.8s ease;
+        }
+
+        /* --- 底部工具栏区域 --- */
+        .footer {
+            height: 14vh; width: 95%;
+            margin-bottom: 2vh;
+            position: relative; z-index: 50;
+        }
+
+        #toolbar-dye {
+            position: relative; width: 100%; height: 100%;
+            display: flex;
+            border-radius: 1.5vh; overflow: hidden;
+            background: url('./assets/water/UI相关/工具栏的底.png') no-repeat center/100% 100%;
+            box-shadow: 0 0.5vh 1.5vh rgba(0,0,0,0.3);
+            flex-direction: row;
+        }
+
+        /* 左侧标题 */
+        .dye-title {
+            width: 12%; height: 100%;
+            background: rgba(160, 53, 34, 0.9); 
+            color: #fff; font-size: 2.2vh; font-weight: bold;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            line-height: 1.2;
+            border-right: 1px solid rgba(255,255,255,0.3);
+        }
+        
+        /* 中间：操作区 */
+        .dye-center { 
+            flex: 1; position: relative; 
+            display: flex; justify-content: center; align-items: center; 
+            padding: 0.8vh 1vh; 
+        }
+        
+        .menu-grid {
+            display: grid; width: 100%; height: 100%;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 0.8vh;
+        }
+        
+        .submenu-row {
+            display: none; width: 100%; height: 100%;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 0.8vh;
+        }
+
+        /* 按钮样式 */
+        .menu-btn {
+            position: relative;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 1.5vh; font-weight: bold; color: #5c2812;
+            cursor: pointer; transition: all 0.2s;
+            filter: grayscale(0); opacity: 1; /* 默认可用 */
+        }
+        
+        /* 禁用状态 (锁定或已完成) */
+        .menu-btn.disabled {
+            filter: grayscale(1); opacity: 0.5; pointer-events: none;
+        }
+        /* 已完成状态 (可选加个对勾或其他视觉反馈，这里仅禁用) */
+        .menu-btn.completed .btn-text {
+            color: #888; text-decoration: line-through;
+        }
+
+        .btn-bg {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            background: url('./assets/water/UI相关/工具的底.png') no-repeat center/contain;
+            z-index: 0;
+        }
+        
+        .btn-text { position: relative; z-index: 1; margin-top: -0.2vh; }
+
+        .menu-btn:active { transform: scale(0.95); }
+        .menu-btn.selected .btn-bg {
+            filter: brightness(1.2) sepia(0.3) hue-rotate(-10deg) saturate(1.5);
+        }
+        .menu-btn.selected .btn-text { color: #8b0000; }
+
+        /* 颜色选择条 (无取消按钮) */
+        .color-bar-overlay {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 100%;
+            display: none; flex-direction: row; justify-content: center; align-items: center;
+            background: rgba(253, 250, 224, 0.95);
+            z-index: 10; border-radius: 1vh; gap: 3vh;
+        }
+        .color-dot {
+            width: 4vh; height: 4vh; border-radius: 50%; border: 0.3vh solid #fff;
+            box-shadow: 0 0.3vh 0.6vh rgba(0,0,0,0.3); transition: transform 0.2s; cursor: pointer;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+        .color-dot.active { transform: scale(1.2); border-color: #ffcc00; box-shadow: 0 0 1vh #ffcc00; }
+        .color-dot.disabled { opacity: 0.25; filter: grayscale(1); pointer-events: none; }
+
+        /* 右侧：大画笔 + 标题（样式对齐“点染”） */
+        .dye-right {
+            width: 18%; height: 100%;
+            display: flex; flex-direction: row; align-items: stretch;
+            border-left: 1px dashed #a03522; background: rgba(255,255,255,0.2);
+            overflow: hidden;
+        }
+
+        .paint-title {
+            width: 40%; height: 100%;
+            background: rgba(160, 53, 34, 0.9);
+            color: #fff; font-size: 2.2vh; font-weight: bold;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            line-height: 1.2;
+            border-right: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .action-brush-box {
+            flex: 1;
+            width: auto; height: 100%;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            cursor: pointer;
+        }
+        .action-brush { width: 4.5vh; height: auto; object-fit: contain; filter: drop-shadow(0 0.5vh 0.5vh rgba(0,0,0,0.3)); transition: transform 0.2s; }
+        .action-brush-box:active .action-brush { transform: rotate(-15deg) scale(0.9); }
+        .brush-label {
+            font-size: 1.6vh; color: #5a2d2d; font-weight: bold; margin-top: 0.5vh;
+            writing-mode: vertical-rl; text-orientation: upright; letter-spacing: 0.2vh;
+        }
+
+        #custom-cursor {
+            position: fixed; top: 0; left: 0; width: 5vh; pointer-events: none;
+            z-index: 9999; transform: translate(-50%, -50%); transition: opacity 0.2s; opacity: 1;
+        }
+
+        .guide-overlay {
+            position: absolute; inset: 0; z-index: 200; display: block; background: rgba(0,0,0,0.8);
+        }
+        .guide-img { width: 100%; height: 100%; object-fit: contain; }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <div class="header-left-group">
+            <div class="back-btn" onclick="window.location.href='show.html'">←</div>
+            <div class="page-title-text">花鸟虫鱼</div>
+        </div>
+
+        <div class="steps-group">
+            <div class="step-item is-done">
+                <img src="./assets/water/UI相关/上方已进行的步骤.png" class="step-bg">
+                <span class="step-char">熏</span>
+            </div>
+            <div class="step-connector is-done"></div>
+            
+            <div class="step-item is-done">
+                <img src="./assets/water/UI相关/上方已进行的步骤.png" class="step-bg">
+                <span class="step-char">刻</span>
+            </div>
+            <div class="step-connector is-done"></div>
+
+            <div class="step-item is-done">
+                <img src="./assets/water/UI相关/上方已进行的步骤.png" class="step-bg">
+                <span class="step-char">染</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="workspace">
+        <div class="paper-wrapper" id="paper-wrapper">
+            <img id="layer-fish-outline" src="./assets/water/UI相关/鱼.png" alt="鱼线稿">
+            <div id="dye-container"></div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <div id="toolbar-dye">
+            <div class="dye-title"><span>点</span><br><span>染</span></div>
+            
+            <div class="dye-center">
+                
+                <div class="menu-grid" id="dye-menu-main">
+                    <div class="menu-btn" id="btn-head-group" data-type="group" data-target="head">
+                        <div class="btn-bg"></div>
+                        <span class="btn-text">鱼头</span>
+                    </div>
+                    <div class="menu-btn disabled" id="btn-body-group" data-type="group" data-target="body">
+                        <div class="btn-bg"></div>
+                        <span class="btn-text">鱼身</span>
+                    </div>
+                    <div class="menu-btn disabled" id="btn-tail" data-part="tail">
+                        <div class="btn-bg"></div>
+                        <span class="btn-text">鱼尾</span>
+                    </div>
+                    <div class="menu-btn disabled" id="btn-lotus" data-part="lotus">
+                        <div class="btn-bg"></div>
+                        <span class="btn-text">荷花</span>
+                    </div>
+                    <div class="menu-btn disabled" id="btn-wings-group" data-type="group" data-target="wings">
+                        <div class="btn-bg"></div>
+                        <span class="btn-text">羽翼</span>
+                    </div>
+                    <div class="menu-btn disabled" id="btn-weed" data-part="weed">
+                        <div class="btn-bg"></div>
+                        <span class="btn-text">水草</span>
+                    </div>
+                </div>
+                
+                <div class="submenu-row" id="dye-menu-head">
+                    <div class="menu-btn" onclick="backToMainMenu()">
+                        <div class="btn-bg"></div><span class="btn-text" style="font-size:2vh">↩</span>
+                    </div>
+                    <div class="menu-btn" id="btn-head_base" data-part="head_base">
+                        <div class="btn-bg"></div>
+                        <span class="btn-text">头部</span>
+                    </div>
+                    <div class="menu-btn disabled" id="btn-eye" data-part="eye">
+                        <div class="btn-bg"></div>
+                        <span class="btn-text">鱼眼</span>
+                    </div>
+                    <div class="menu-btn disabled" id="btn-eye_rim" data-part="eye_rim">
+                        <div class="btn-bg"></div>
+                        <span class="btn-text">眼框</span>
+                    </div>
+                    <div class="menu-btn disabled" id="btn-lips" data-part="lips">
+                        <div class="btn-bg"></div>
+                        <span class="btn-text">鱼唇</span>
+                    </div>
+                    <div></div> </div>
+
+                <div class="submenu-row" id="dye-menu-body">
+                    <div class="menu-btn" onclick="backToMainMenu()">
+                        <div class="btn-bg"></div><span class="btn-text" style="font-size:2vh">↩</span>
+                    </div>
+                    <div class="menu-btn disabled" id="btn-body" data-part="body">
+                        <div class="btn-bg"></div>
+                        <span class="btn-text">鱼身</span>
+                    </div>
+                    <div class="menu-btn" id="btn-fin" data-part="fin">
+                        <div class="btn-bg"></div>
+                        <span class="btn-text">鱼鳍</span>
+                    </div>
+                    <div></div>
+                    <div></div>
+                    <div></div>
+                </div>
+
+                <div class="submenu-row" id="dye-menu-wings">
+                    <div class="menu-btn" onclick="backToMainMenu()">
+                        <div class="btn-bg"></div><span class="btn-text" style="font-size:2vh">↩</span>
+                    </div>
+                    <div class="menu-btn" id="btn-wings" data-part="wings">
+                        <div class="btn-bg"></div>
+                        <span class="btn-text">羽翼</span>
+                    </div>
+                    <div class="menu-btn" id="btn-branch" data-part="branch">
+                        <div class="btn-bg"></div>
+                        <span class="btn-text">枝</span>
+                    </div>
+                    <div></div>
+                    <div></div>
+                    <div></div>
+                </div>
+                
+                <div class="color-bar-overlay" id="dye-color-bar"></div>
+
+            </div>
+            
+            <div class="dye-right">
+                <div class="paint-title"><span>画</span><br><span>笔</span></div>
+                <div class="action-brush-box" id="action-paint">
+                    <img src="./assets/Introduction/毛笔.png" class="action-brush">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="guide-overlay" id="guide-overlay">
+        <img id="guide-img" class="guide-img" src="./assets/water/guide/20.png">
+    </div>
+
+    <img id="custom-cursor" src="./assets/water/UI相关/手指点击.png">
+
+</div>
+
+<script>
+    /* --- 配置数据 --- */
+    const DYE_CONFIG = {
+        'head_base': { colors: 3, file: '鱼头部.png' },
+        'eye':       { colors: 3, file: '鱼眼.png' },
+        'eye_rim':   { colors: 3, file: '眼框.png' },
+        'lips':      { colors: 3, file: '鱼唇_.png' },
+        'body':      { colors: 3, file: '鱼身.png' },
+        // fin：点击一次，同时给 3 个鱼鳍相关部件上色（背鳍 / 鱼鳍1 / 鱼鳍01）
+        'fin':       { colors: 1 },
+        'tail':      { colors: 3, file: '鱼尾.png' },
+        'lotus':     { colors: 2, file: '荷花_.png' },
+        'wings':     { colors: 2, file: '羽翼.png' },
+        'branch':    { colors: 2, file: '枝.png' },
+        'weed':      { colors: 1, file: '星草_.png' }
+    };
+
+    const COLOR_PALETTE = ['#2b3144', '#800000', '#d2691e']; 
+
+    /* --- 逻辑顺序定义 --- */
+    // 主流程顺序
+    const MAIN_ORDER = ['head_group', 'body_group', 'tail', 'lotus', 'wings_group', 'weed'];
+    // 鱼头内部顺序
+    const HEAD_ORDER = ['head_base', 'eye', 'eye_rim', 'lips'];
+    // 鱼身内部顺序
+    const BODY_ORDER = ['body', 'fin'];
+    // 羽翼内部顺序
+    const WINGS_ORDER = ['wings', 'branch'];
+
+    // 旧版（vh）偏移：作为“标定来源”保留
+    const PART_OFFSETS = {
+        head_base: { x: 2, y: 20.15 ,size:0.35},
+        eye: { x: 3.75, y: 21.9 ,size:0.1},
+        eye_rim: { x: 2.65, y:  21.8 ,size:0.17},
+        lips: { x: 9.299, y: 21.95 ,size:0.163},
+        body: { x: -4, y: 13.25 ,size:0.39},
+        // 鱼鳍：三张图分别调位置/大小
+        fin_back: { x: 1, y: 9 ,size:0.215},
+        fin_1: { x: -13.5, y: 7.8 ,size:0.14},
+        fin_01: { x: -11.1, y: 23.9 ,size:0.235},
+        tail: { x: 9.5, y: -3.1 ,size:0.31},
+        // 荷花：三张图分别调位置/大小
+        lotus_main: { x: -8.4, y: -18 ,size:0.38},
+        lotus_02: { x: -2.19, y: -13.9 ,size:0.215},
+        lotus_03: { x: 1.2, y: -5.45 ,size:0.12},
+        // 羽翼：二级按钮分别上色（沿用你已调的 wings_main/wings_branch 数值）
+        wings: { x: -0.2, y: -9.7 ,size:0.7},
+        // 枝：两种情况定位不同（配色1：配色1/枝；配色2：配色2/枝+枝2+枝3）——定位你后续自己调
+        branch_1: { x: 0, y: -9 ,size:0.31},
+        branch_2_1: { x: -5.6, y: -12.7 ,size:0.07},
+        branch_2_2: { x: 4.6, y: -7.1 ,size:0.095},
+        branch_2_3: { x: 3.8, y: -5 ,size:0.1},
+        // 兼容旧 key（如果其他地方还在用）
+        branch: { x: 0, y: -9 ,size:0.31},
+        wings_main: { x: -0.2, y: -9.7 ,size:0.7},
+        wings_branch: { x: 0, y: -9 ,size:0.31},
+        // 水草：中型槽 + 叶子 + 叶子02
+        weed_mid: { x: -14.13, y: 16.65 ,size:0.09},
+        weed_leaf: { x: 9.2, y: 10.9 ,size:0.277},
+        weed_leaf02: { x: 13.2, y: -8.9 ,size:0.17},
+
+        // 兼容旧 key（如果其他地方还在用）
+        lotus: { x: -8.4, y: -18 ,size:0.38}
+    };
+
+    // 方案D（推荐跨设备稳定）：把偏移改为相对 paper-wrapper 的百分比
+    // px = pxPct * wrapperW, py = pyPct * wrapperH
+    // 注：这里存“比例”，transform 里仍会换算成 px（CSS translate 无法直接按 wrapper 百分比）
+    const OFFSET_MODE = 'pct'; // 'pct' | 'vh'
+    const OFFSETS_PCT_STORAGE_KEY = 'PART_OFFSETS_PCT_V1';
+    let PART_OFFSETS_PCT = null;
+
+    function getPaperWrapperRect() {
+        const wrapper = document.querySelector('.paper-wrapper');
+        if (!wrapper) return null;
+        const r = wrapper.getBoundingClientRect();
+        if (!r || r.width <= 0 || r.height <= 0) return null;
+        return r;
+    }
+
+    function loadOffsetsPct() {
+        try {
+            const raw = localStorage.getItem(OFFSETS_PCT_STORAGE_KEY);
+            if (!raw) return null;
+            const obj = JSON.parse(raw);
+            if (!obj || typeof obj !== 'object') return null;
+            return obj;
+        } catch (_) {
+            return null;
+        }
+    }
+
+    function saveOffsetsPct(obj) {
+        try {
+            localStorage.setItem(OFFSETS_PCT_STORAGE_KEY, JSON.stringify(obj));
+        } catch (_) {
+            // ignore
+        }
+    }
+
+    function ensureOffsetsPct() {
+        if (PART_OFFSETS_PCT) return PART_OFFSETS_PCT;
+        const loaded = loadOffsetsPct();
+        if (loaded) {
+            PART_OFFSETS_PCT = loaded;
+            return PART_OFFSETS_PCT;
+        }
+
+        // 首次：必须等 wrapper 尺寸可用，再把 vh 偏移换算成百分比
+        const rect = getPaperWrapperRect();
+        if (!rect) {
+            // 注意：这里不能写入 0 值到 localStorage，否则会导致所有部件跑到中心
+            return null;
+        }
+        const vhPx = window.innerHeight / 100;
+        const obj = {};
+        Object.keys(PART_OFFSETS).forEach(k => {
+            const off = PART_OFFSETS[k];
+            const dxPx = (off.x || 0) * vhPx;
+            const dyPx = (off.y || 0) * vhPx;
+            const pxPct = rect ? (dxPx / rect.width) : 0;
+            const pyPct = rect ? (dyPx / rect.height) : 0;
+            obj[k] = { px: pxPct, py: pyPct, size: off.size ?? 0.75 };
+        });
+        PART_OFFSETS_PCT = obj;
+        saveOffsetsPct(obj);
+        return PART_OFFSETS_PCT;
+    }
+
+    function getPartTransform(part, scaleMul = 1) {
+        const scaleMulSafe = (scaleMul ?? 1);
+        if (OFFSET_MODE === 'pct') {
+            const rect = getPaperWrapperRect();
+            const pctMap = ensureOffsetsPct();
+            const off = (pctMap && pctMap[part]) || null;
+
+            // wrapper rect 还不可用时，先回退到 vh，避免“重画就全偏了”
+            if (!rect || !off) {
+                const fallback = PART_OFFSETS[part] || { x: 0, y: 0, size: 0.75 };
+                const size = (fallback.size ?? 0.75) * scaleMulSafe;
+                return `translate(-50%, -50%) translate(${fallback.x}vh, ${fallback.y}vh) scale(${size})`;
+            }
+
+            const size = ((off.size) ?? (PART_OFFSETS[part] && PART_OFFSETS[part].size) ?? 0.75) * scaleMulSafe;
+            const dx = off.px * rect.width;
+            const dy = off.py * rect.height;
+            return `translate(-50%, -50%) translate(${dx}px, ${dy}px) scale(${size})`;
+        }
+
+        // fallback：旧 vh
+        const offset = PART_OFFSETS[part] || { x: 0, y: 0, size: 0.75 };
+        const scale = (offset.size ?? 0.75) * scaleMulSafe;
+        return `translate(-50%, -50%) translate(${offset.x}vh, ${offset.y}vh) scale(${scale})`;
+    }
+
+    function refreshAllLayerTransforms() {
+        const dyeContainer = document.getElementById('dye-container');
+        if (!dyeContainer) return;
+        const layers = Array.from(dyeContainer.querySelectorAll('.dye-layer'));
+        layers.forEach(img => {
+            const key = img.dataset.partKey || inferPartKeyFromLayerId(img.id) || null;
+            if (!key) return;
+            img.style.transform = getPartTransform(key, 1);
+        });
+    }
+
+    function setLayerMeta(img, partKey) {
+        if (!img) return;
+        img.dataset.partKey = partKey;
+    }
+
+    /* --- 状态 --- */
+    let currentPart = null;
+    let currentColor = null;
+    let lockedPaletteIndex = null; // 1/2/3：一旦选中即全局锁定
+    let finishedParts = {}; // 记录已完成的部件 { 'head_base': true, ... }
+
+    const END_PAGE = 'end.html';
+    const END_PALETTE_STORAGE_KEY = 'END_PALETTE';
+    let hasRedirectedToEnd = false;
+
+    function maybeGoToEnd() {
+        if (hasRedirectedToEnd) return;
+        const allDone = MAIN_ORDER.every(k => !!finishedParts[k]);
+        if (!allDone) return;
+
+        hasRedirectedToEnd = true;
+        const palette = (typeof lockedPaletteIndex === 'number' && lockedPaletteIndex >= 1) ? lockedPaletteIndex : 1;
+        try { localStorage.setItem(END_PALETTE_STORAGE_KEY, String(palette)); } catch (_) {}
+        window.location.href = `${END_PAGE}?palette=${encodeURIComponent(palette)}`;
+    }
+
+    /* --- 初始化 --- */
+    window.onload = () => {
+        initGuideSequence();
+        updateButtonStates(); // 初始状态检查
+        // 方案D：先刷新一次；并在下一帧/短延迟后再尝试生成百分比并刷新（避免首帧 rect=0）
+        refreshAllLayerTransforms();
+        setTimeout(() => {
+            try {
+                if (OFFSET_MODE === 'pct') {
+                    const pct = ensureOffsetsPct();
+                    if (pct) refreshAllLayerTransforms();
+                }
+            } catch (_) {}
+        }, 60);
+    };
+
+    window.addEventListener('resize', () => {
+        // resize 时按百分比重算像素偏移
+        refreshAllLayerTransforms();
+    });
+
+    /* --- 1. 引导页逻辑 --- */
+    const guides = ['./assets/water/guide/20.png', './assets/water/guide/21.png', './assets/water/guide/22.png'];
+    let guideIdx = 0;
+
+    function initGuideSequence() {
+        const overlay = document.getElementById('guide-overlay');
+        const img = document.getElementById('guide-img');
+        
+        overlay.onclick = () => {
+            guideIdx++;
+            if(guideIdx < guides.length) {
+                img.src = guides[guideIdx];
+            } else {
+                overlay.style.display = 'none';
+            }
+        };
+    }
+
+    /* --- 2. 状态更新与锁定逻辑 --- */
+    function updateButtonStates() {
+        // 更新主菜单状态
+        for(let i=0; i<MAIN_ORDER.length; i++) {
+            const key = MAIN_ORDER[i];
+            const btnId = (key === 'head_group') ? 'btn-head-group'
+                : (key === 'body_group') ? 'btn-body-group'
+                : (key === 'wings_group') ? 'btn-wings-group'
+                : `btn-${key}`;
+            const btn = document.getElementById(btnId);
+
+            if (!btn) continue;
+            
+            // 如果已完成，禁用
+            if (finishedParts[key]) {
+                btn.classList.add('disabled', 'completed');
+                continue;
+            }
+
+            // 不按顺序：只要没完成就可选
+            btn.classList.remove('disabled', 'completed');
+        }
+
+        // 更新鱼头二级菜单状态
+        // 只有当 Head Group 没完成时才需要检查内部细节
+        if (!finishedParts['head_group']) {
+            for(let i=0; i<HEAD_ORDER.length; i++) {
+                const key = HEAD_ORDER[i];
+                const btn = document.getElementById(`btn-${key}`);
+                
+                if (finishedParts[key]) {
+                    btn.classList.add('disabled', 'completed');
+                    continue;
+                }
+
+                // 不按顺序：鱼头内部也只要没完成就可选
+                btn.classList.remove('disabled', 'completed');
+            }
+        }
+
+        // 更新鱼身二级菜单状态
+        if (!finishedParts['body_group']) {
+            for(let i=0; i<BODY_ORDER.length; i++) {
+                const key = BODY_ORDER[i];
+                const btn = document.getElementById(`btn-${key}`);
+
+                if (finishedParts[key]) {
+                    btn.classList.add('disabled', 'completed');
+                    continue;
+                }
+
+                btn.classList.remove('disabled', 'completed');
+            }
+        }
+
+        // 更新羽翼二级菜单状态
+        if (!finishedParts['wings_group']) {
+            for(let i=0; i<WINGS_ORDER.length; i++) {
+                const key = WINGS_ORDER[i];
+                const btn = document.getElementById(`btn-${key}`);
+
+                if (!btn) continue;
+                if (finishedParts[key]) {
+                    btn.classList.add('disabled', 'completed');
+                    continue;
+                }
+                btn.classList.remove('disabled', 'completed');
+            }
+        }
+    }
+
+    /* --- 3. 交互逻辑 --- */
+    document.querySelectorAll('.menu-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (btn.classList.contains('disabled')) return; // 禁用点击
+
+            // 进入二级
+            if(btn.dataset.type === 'group') {
+                document.getElementById('dye-menu-main').style.display = 'none';
+                const target = btn.dataset.target;
+                const targetMenu = document.getElementById(`dye-menu-${target}`);
+                if (targetMenu) targetMenu.style.display = 'grid';
+                resetSelection();
+                return;
+            }
+
+            // 选中部件
+            if(btn.dataset.part) {
+                document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                selectPart(btn.dataset.part);
+            }
+        });
+    });
+
+    window.backToMainMenu = function() {
+        document.getElementById('dye-menu-head').style.display = 'none';
+        document.getElementById('dye-menu-body').style.display = 'none';
+        document.getElementById('dye-menu-wings').style.display = 'none';
+        document.getElementById('dye-menu-main').style.display = 'grid';
+        resetSelection();
+    };
+
+    function resetSelection() {
+        document.getElementById('dye-color-bar').style.display = 'none';
+        document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('selected'));
+        currentPart = null;
+        currentColor = null;
+    }
+
+    function selectPart(partName) {
+        currentPart = partName;
+        const conf = DYE_CONFIG[partName];
+        renderColorBar(conf.colors);
+    }
+
+    // 固定色值（严格按你给的顺序）
+    const PART_FIXED_COLORS = {
+        eye_rim: ['#40723E', '#4FA665', '#4795A9'],
+        lotus: ['#C0387A', '#D1453E'],
+        weed: ['#4F9A59'],
+        head_base: ['#181630', '#4E1832', '#533123'],
+        eye: ['#DFBF39', '#AC3629', '#BF2A6A'],
+        lips: ['#D84231', '#EF7D32', '#BF2A6A'],
+        fin: ['#E47C37'],
+        body: ['#7D3D2A', '#A02F2E', '#9A6D25'],
+        tail: ['#E6A53D', '#E47C37', '#DB5E38'],
+        wings: ['#4C7E9A', '#508E88'],
+        branch: ['#37554F', '#3B263A']
+    };
+
+    function getPartColors(partName, count) {
+        const fixed = PART_FIXED_COLORS[partName];
+        const result = [];
+
+        for (let i = 0; i < count; i++) {
+            if (fixed && fixed[i]) {
+                result.push(fixed[i]);
+            } else if (fixed && fixed.length) {
+                result.push(fixed[fixed.length - 1]);
+            } else {
+                result.push(COLOR_PALETTE[i] || COLOR_PALETTE[0]);
+            }
+        }
+
+        return result;
+    }
+
+    function renderColorBar(count) {
+        const barOverlay = document.getElementById('dye-color-bar');
+        barOverlay.innerHTML = ''; 
+        barOverlay.style.display = 'flex';
+        currentColor = null;
+
+        const lockedEffective = lockedPaletteIndex ? Math.min(lockedPaletteIndex, count) : null;
+
+        const colors = getPartColors(currentPart, count);
+
+        for(let i=0; i<count; i++) {
+            let dot = document.createElement('div');
+            dot.className = 'color-dot';
+
+            const colorIdx = i + 1;
+            dot.style.backgroundImage = 'none';
+            dot.style.backgroundColor = colors[i];
+
+            if (lockedEffective && colorIdx !== lockedEffective) {
+                dot.classList.add('disabled');
+            }
+
+            // 已锁定时，自动选中可用的那一个
+            if (lockedEffective && colorIdx === lockedEffective) {
+                dot.classList.add('active');
+                currentColor = lockedEffective;
+            }
+
+            dot.onclick = (e) => {
+                e.stopPropagation();
+                if (dot.classList.contains('disabled')) return;
+
+                document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+                dot.classList.add('active');
+                currentColor = colorIdx;
+
+                // 第一次选择时锁定全局配色；锁定后重新渲染以禁用其它按钮
+                if (!lockedPaletteIndex) {
+                    lockedPaletteIndex = colorIdx;
+                    renderColorBar(count);
+                }
+            };
+            barOverlay.appendChild(dot);
+        }
+    }
+
+    // 上色执行
+    document.getElementById('action-paint').onclick = () => {
+        if(!currentPart || !currentColor) return;
+        
+        applyDye(currentPart, currentColor);
+    };
+
+    function applyDye(part, colorIdx) {
+        const conf = DYE_CONFIG[part];
+
+        // 特殊：鱼鳍一次上三层
+        if (part === 'fin') {
+            // 资源实际情况：
+            // - 配色1 有：背鳍.png / 鱼鳍1.png / 鱼鳍02.png
+            // - 配色2/3 有：背鳍.png / 鱼鳍.png / 鱼鳍02.png
+            const finFiles = {
+                back: '背鳍.png',
+                fin1: (colorIdx === 1) ? '鱼鳍1.png' : '鱼鳍.png',
+                fin01: '鱼鳍02.png'
+            };
+
+            const targets = [
+                { key: 'fin_back', suffix: 'back', file: finFiles.back },
+                { key: 'fin_1', suffix: 'fin1', file: finFiles.fin1 },
+                { key: 'fin_01', suffix: 'fin01', file: finFiles.fin01 }
+            ];
+
+            let pending = targets.length;
+            const doneOnce = () => {
+                pending--;
+                if (pending <= 0) {
+                    markAsFinished('fin');
+                }
+            };
+
+            targets.forEach(t => {
+                const src = `./assets/water/鱼/配色${colorIdx}/${t.file}`;
+                const layerId = `dye-layer-fin-${t.suffix}`;
+                let img = document.getElementById(layerId);
+
+                if(!img) {
+                    img = document.createElement('img');
+                    img.id = layerId;
+                    img.className = 'dye-layer';
+                    document.getElementById('dye-container').appendChild(img);
+                }
+
+                setLayerMeta(img, t.key);
+                img.style.transform = getPartTransform(t.key);
+                img.style.opacity = '0';
+                img.onload = () => { img.style.opacity = '1'; doneOnce(); };
+                img.onerror = () => { doneOnce(); };
+                img.src = src;
+            });
+
+            // 动画反馈
+            const brush = document.querySelector('.action-brush');
+            brush.style.transform = 'rotate(-20deg) translateY(5px)';
+            setTimeout(() => brush.style.transform = 'none', 150);
+            return;
+        }
+
+        // 特殊：水草中型槽 + 叶子 + 叶子02 一起上色
+        if (part === 'weed') {
+            const targets = [
+                { key: 'weed_mid', suffix: 'mid', file: '星草_.png' },
+                { key: 'weed_leaf', suffix: 'leaf', file: '叶子.png' },
+                { key: 'weed_leaf02', suffix: 'leaf02', file: '叶子02_.png' }
+            ];
+
+            let pending = targets.length;
+            const doneOnce = () => {
+                pending--;
+                if (pending <= 0) markAsFinished('weed');
+            };
+
+            targets.forEach(t => {
+                const src = `./assets/water/鱼/配色${colorIdx}/${t.file}`;
+                const layerId = `dye-layer-weed-${t.suffix}`;
+                let img = document.getElementById(layerId);
+
+                if(!img) {
+                    img = document.createElement('img');
+                    img.id = layerId;
+                    img.className = 'dye-layer';
+                    document.getElementById('dye-container').appendChild(img);
+                }
+
+                setLayerMeta(img, t.key);
+                img.style.transform = getPartTransform(t.key);
+                img.style.opacity = '0';
+                img.onload = () => { img.style.opacity = '1'; doneOnce(); };
+                img.onerror = () => { doneOnce(); };
+                img.src = src;
+            });
+
+            const brush = document.querySelector('.action-brush');
+            brush.style.transform = 'rotate(-20deg) translateY(5px)';
+            setTimeout(() => brush.style.transform = 'none', 150);
+            return;
+        }
+
+        // 特殊：荷花 + 荷花02 + 荷花03 一起上色
+        if (part === 'lotus') {
+            const targets = [
+                { key: 'lotus_main', suffix: 'main', file: '荷花_.png' },
+                { key: 'lotus_02', suffix: '02', file: '荷花02.png' },
+                { key: 'lotus_03', suffix: '03', file: '荷花03.png' }
+            ];
+
+            let pending = targets.length;
+            const doneOnce = () => {
+                pending--;
+                if (pending <= 0) markAsFinished('lotus');
+            };
+
+            targets.forEach(t => {
+                const src = `./assets/water/鱼/配色${colorIdx}/${t.file}`;
+                const layerId = `dye-layer-lotus-${t.suffix}`;
+                let img = document.getElementById(layerId);
+
+                if(!img) {
+                    img = document.createElement('img');
+                    img.id = layerId;
+                    img.className = 'dye-layer';
+                    document.getElementById('dye-container').appendChild(img);
+                }
+
+                setLayerMeta(img, t.key);
+                img.style.transform = getPartTransform(t.key);
+                img.style.opacity = '0';
+                img.onload = () => { img.style.opacity = '1'; doneOnce(); };
+                img.onerror = () => { doneOnce(); };
+                img.src = src;
+            });
+
+            const brush = document.querySelector('.action-brush');
+            brush.style.transform = 'rotate(-20deg) translateY(5px)';
+            setTimeout(() => brush.style.transform = 'none', 150);
+            return;
+        }
+
+        // 特殊：枝在不同配色下文件名不同（枝 / 枝2 / 枝3）
+        if (part === 'branch') {
+            const ensureImg = (id) => {
+                let img = document.getElementById(id);
+                if (!img) {
+                    img = document.createElement('img');
+                    img.id = id;
+                    img.className = 'dye-layer';
+                    document.getElementById('dye-container').appendChild(img);
+                }
+                return img;
+            };
+
+            const hideLayer = (id) => {
+                const el = document.getElementById(id);
+                if (el) el.style.opacity = '0';
+            };
+
+            // 两种情况：
+            // - 配色1：使用 配色1/枝.png（单层），用 branch_1 定位
+            // - 配色2：使用 配色2/枝.png + 枝2.png + 枝3.png（三层），分别用 branch_2_1/branch_2_2/branch_2_3 定位
+            if (colorIdx === 1) {
+                hideLayer('dye-layer-branch-2-1');
+                hideLayer('dye-layer-branch-2-2');
+                hideLayer('dye-layer-branch-2-3');
+
+                const src = `./assets/water/鱼/配色${colorIdx}/枝.png`;
+                const img = ensureImg('dye-layer-branch-1');
+                setLayerMeta(img, 'branch_1');
+                img.style.transform = getPartTransform('branch_1');
+                img.style.opacity = '0';
+                img.onload = () => { img.style.opacity = '1'; markAsFinished('branch'); };
+                img.onerror = () => { markAsFinished('branch'); };
+                img.src = src;
+            } else {
+                // colorIdx === 2
+                hideLayer('dye-layer-branch-1');
+
+                const targets = [
+                    { id: 'dye-layer-branch-2-1', key: 'branch_2_1', file: '枝.png' },
+                    { id: 'dye-layer-branch-2-2', key: 'branch_2_2', file: '枝2.png' },
+                    { id: 'dye-layer-branch-2-3', key: 'branch_2_3', file: '枝3.png' }
+                ];
+
+                let pending = targets.length;
+                const doneOnce = () => {
+                    pending--;
+                    if (pending <= 0) markAsFinished('branch');
+                };
+
+                targets.forEach(t => {
+                    const src = `./assets/water/鱼/配色${colorIdx}/${t.file}`;
+                    const img = ensureImg(t.id);
+                    setLayerMeta(img, t.key);
+                    img.style.transform = getPartTransform(t.key);
+                    img.style.opacity = '0';
+                    img.onload = () => { img.style.opacity = '1'; doneOnce(); };
+                    img.onerror = () => { doneOnce(); };
+                    img.src = src;
+                });
+            }
+
+            const brush = document.querySelector('.action-brush');
+            brush.style.transform = 'rotate(-20deg) translateY(5px)';
+            setTimeout(() => brush.style.transform = 'none', 150);
+            return;
+        }
+
+        const src = `./assets/water/鱼/配色${colorIdx}/${conf.file}`;
+        
+        let layerId = `dye-layer-${part}`;
+        let img = document.getElementById(layerId);
+        
+        if(!img) {
+            img = document.createElement('img');
+            img.id = layerId;
+            img.className = 'dye-layer';
+            document.getElementById('dye-container').appendChild(img);
+        }
+
+        setLayerMeta(img, part);
+        img.style.transform = getPartTransform(part);
+        
+        // 执行上色
+        img.style.opacity = '0';
+        img.src = src;
+        img.onload = () => {
+            img.style.opacity = '1';
+            
+            // 标记完成逻辑
+            markAsFinished(part);
+        };
+        
+        // 动画反馈
+        const brush = document.querySelector('.action-brush');
+        brush.style.transform = 'rotate(-20deg) translateY(5px)';
+        setTimeout(() => brush.style.transform = 'none', 150);
+    }
+
+    function waitForImages(images, timeoutMs = 3000) {
+        const pending = images.filter(img => img && !(img.complete && img.naturalWidth > 0));
+        if (pending.length === 0) return Promise.resolve();
+
+        return new Promise((resolve) => {
+            let done = false;
+            let remaining = pending.length;
+
+            const finish = () => {
+                if (done) return;
+                done = true;
+                resolve();
+            };
+
+            const onOneDone = () => {
+                remaining--;
+                if (remaining <= 0) finish();
+            };
+
+            const timer = setTimeout(() => {
+                clearTimeout(timer);
+                finish();
+            }, timeoutMs);
+
+            pending.forEach(img => {
+                img.addEventListener('load', onOneDone, { once: true });
+                img.addEventListener('error', onOneDone, { once: true });
+            });
+        });
+    }
+
+    function markAsFinished(part) {
+        finishedParts[part] = true;
+
+        // 检查鱼头组是否全部完成
+        if (HEAD_ORDER.includes(part)) {
+            const allHeadDone = HEAD_ORDER.every(p => finishedParts[p]);
+            if (allHeadDone) {
+                finishedParts['head_group'] = true;
+                // 鱼头全部完成，自动返回主菜单
+                setTimeout(() => {
+                    backToMainMenu();
+                    updateButtonStates();
+                }, 500);
+            } else {
+                // 仅完成了鱼头的一部分，重置选择等待下一个
+                resetSelection();
+                updateButtonStates();
+            }
+        } else if (BODY_ORDER.includes(part)) {
+            const allBodyDone = BODY_ORDER.every(p => finishedParts[p]);
+            if (allBodyDone) {
+                finishedParts['body_group'] = true;
+                // 鱼身全部完成，自动返回主菜单
+                setTimeout(() => {
+                    backToMainMenu();
+                    updateButtonStates();
+                }, 500);
+            } else {
+                resetSelection();
+                updateButtonStates();
+            }
+        } else if (WINGS_ORDER.includes(part)) {
+            const allWingsDone = WINGS_ORDER.every(p => finishedParts[p]);
+            if (allWingsDone) {
+                finishedParts['wings_group'] = true;
+                // 羽翼全部完成，自动返回主菜单
+                setTimeout(() => {
+                    backToMainMenu();
+                    updateButtonStates();
+                }, 500);
+            } else {
+                resetSelection();
+                updateButtonStates();
+            }
+        } else {
+            // 普通主级部件完成
+            resetSelection();
+            updateButtonStates();
+        }
+
+        // 全部完成后，跳转到 end（不再截图，只传配色）
+        maybeGoToEnd();
+    }
+
+    /* --- 鼠标跟随 --- */
+    const cursor = document.getElementById('custom-cursor');
+    document.addEventListener('mousemove', e => {
+        cursor.style.left = e.clientX + 'px';
+        cursor.style.top = e.clientY + 'px';
+    });
+    document.addEventListener('touchmove', e => {
+        if(e.touches[0]){
+            cursor.style.left = e.touches[0].clientX + 'px';
+            cursor.style.top = e.touches[0].clientY + 'px';
+        }
+    }, {passive:true});
+    const clickAnim = () => {
+        cursor.style.transform = 'translate(-50%, -50%) scale(0.8)';
+        setTimeout(() => cursor.style.transform = 'translate(-50%, -50%) scale(1)', 100);
+    };
+    document.addEventListener('mousedown', clickAnim);
+    document.addEventListener('touchstart', clickAnim);
+
+</script>
+</body>
+</html>

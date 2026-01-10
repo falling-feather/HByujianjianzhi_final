@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Select Material</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-drag: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+            /* 修改点：背景改为深红色，作为边框 */
+            background-color: #4a1818; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: "华文中宋", "STZhongsong", "Songti SC", serif;
+        }
+
+        .page-container {
+            position: relative;
+            height: 100vh;
+            aspect-ratio: 9/16;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            /* 修改点：中间窗口背景换成背景.png */
+            background-image: url('./assets/Introduction/背景.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            /* 加一点阴影让它和深色背景区分开 */
+            box-shadow: 0 0 20px rgba(0,0,0,0.3);
+        }
+
+        .header-section {
+            position: absolute;
+            top: 10vh;
+            width: 100%;
+            height: 15vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0; 
+            transition: opacity 0.5s ease;
+            pointer-events: none; 
+            z-index: 20;
+        }
+
+        .header-section.visible {
+            opacity: 1;
+        }
+
+        .mascot-dragon {
+            position: absolute;
+            left: 5vh;
+            top: -5vh;
+            width: 12vh;
+            height: auto;
+            z-index: 22;
+        }
+
+        .name-tag {
+            position: absolute;
+            left: 14vh;
+            top: -3vh;
+            width: 6vh;
+            height: auto;
+            z-index: 23;
+        }
+
+        .dialog-wrapper {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-40%); 
+            width: 35vh;
+            height: 8vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 21;
+        }
+
+        .dialog-bg {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .dialog-text {
+            position: relative;
+            font-size: 2.2vh;
+            color: #fff;
+            font-weight: bold;
+            letter-spacing: 0.2vh;
+            margin-right: 2vh; 
+            z-index: 24;
+        }
+
+        .step-number {
+            position: absolute;
+            right: 3vh;
+            font-size: 2vh;
+            color: #fff;
+            border: 0.2vh solid #fff;
+            border-radius: 50%;
+            width: 3vh;
+            height: 3vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 24;
+        }
+
+        .grid-container {
+            position: absolute;
+            top: 30vh;
+            width: 80%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-gap: 4vh; 
+            justify-items: center;
+            z-index: 10;
+        }
+
+        .grid-item {
+            width: 18vh; 
+            height: 18vh;
+            object-fit: contain;
+            opacity: 0.5;
+            transition: opacity 0.3s ease, transform 0.2s ease;
+            cursor: pointer;
+        }
+
+        .grid-item.active {
+            opacity: 1 !important;
+            transform: scale(1.05);
+        }
+
+        .footer-section {
+            position: absolute;
+            bottom: 10vh;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none; 
+            transition: opacity 0.5s ease;
+            z-index: 30;
+        }
+
+        .footer-section.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .start-btn {
+            background: linear-gradient(180deg, #ff9f43 0%, #e67e22 100%);
+            border: 0.3vh solid #d35400;
+            border-radius: 5vh;
+            padding: 1.5vh 6vh;
+            color: #fff;
+            font-size: 2.5vh;
+            font-weight: bold;
+            box-shadow: 0 0.5vh 1vh rgba(0,0,0,0.2);
+            cursor: pointer;
+            position: relative;
+        }
+
+        .start-btn::before {
+            content: '';
+            position: absolute;
+            top: 0.5vh;
+            left: 2vh;
+            right: 2vh;
+            height: 1vh;
+            background: rgba(255,255,255,0.3);
+            border-radius: 5vh;
+        }
+        
+        .start-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* --- 弹窗：敬请期待 --- */
+        .modal-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+        }
+
+        .modal {
+            width: 70%;
+            max-width: 42vh;
+            background: rgba(253, 250, 224, 0.98);
+            border: 0.3vh solid #fff;
+            border-radius: 2vh;
+            box-shadow: 0 1vh 3vh rgba(0, 0, 0, 0.35);
+            padding: 3vh 2.5vh;
+            text-align: center;
+        }
+
+        .modal-title {
+            font-size: 2.6vh;
+            font-weight: bold;
+            color: #7a2f1b;
+            margin-bottom: 1.5vh;
+            letter-spacing: 0.2vh;
+        }
+
+        .modal-desc {
+            font-size: 2vh;
+            color: #5c2812;
+            line-height: 1.4;
+            margin-bottom: 2.5vh;
+        }
+
+        .modal-btn {
+            display: inline-block;
+            background: linear-gradient(180deg, #ff9f43 0%, #e67e22 100%);
+            border: 0.3vh solid #d35400;
+            border-radius: 5vh;
+            padding: 1.2vh 5vh;
+            color: #fff;
+            font-size: 2.2vh;
+            font-weight: bold;
+            box-shadow: 0 0.5vh 1vh rgba(0,0,0,0.2);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .modal-btn:active {
+            transform: scale(0.95);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="page-container">
+        
+        <div class="header-section" id="headerSection">
+            <img src="./assets/jieshao/小龙立着.png" class="mascot-dragon" alt="Dragon">
+            <img src="./assets/jieshao/名字框.png" class="name-tag" alt="Tag">
+            
+            <div class="dialog-wrapper">
+                <img src="./assets/jieshao/对话框.png" class="dialog-bg" alt="Dialog">
+                <span class="dialog-text">请选择你的题材</span>
+                <span class="step-number">1</span>
+            </div>
+        </div>
+
+        <div class="grid-container" id="gridContainer">
+            <img src="./assets/show/牛.png" class="grid-item" data-id="cow">
+            <img src="./assets/show/脸谱.png" class="grid-item" data-id="face">
+            <img src="./assets/show/鱼.png" class="grid-item" data-id="fish">
+            <img src="./assets/show/面具.png" class="grid-item" data-id="mask">
+        </div>
+
+        <div class="footer-section" id="footerSection">
+            <div class="start-btn" id="startBtn">
+                开启探索制作
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="modalOverlay">
+            <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+                <div class="modal-title" id="modalTitle">敬请期待</div>
+                <div class="modal-desc" id="modalDesc">更多题材正在制作中</div>
+                <div class="modal-btn" id="modalOkBtn">我知道了</div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const headerSection = document.getElementById('headerSection');
+        const footerSection = document.getElementById('footerSection');
+        const gridItems = document.querySelectorAll('.grid-item');
+        const startBtn = document.getElementById('startBtn');
+        let hasSelected = false;
+        let selectedId = null;
+
+        const modalOverlay = document.getElementById('modalOverlay');
+        const modalOkBtn = document.getElementById('modalOkBtn');
+
+        function showComingSoon() {
+            modalOverlay.style.display = 'flex';
+        }
+        function hideComingSoon() {
+            modalOverlay.style.display = 'none';
+        }
+
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) hideComingSoon();
+        });
+        modalOkBtn.addEventListener('click', hideComingSoon);
+
+        setTimeout(() => {
+            headerSection.classList.add('visible');
+        }, 500);
+
+        gridItems.forEach(item => {
+            item.addEventListener('click', () => {
+                gridItems.forEach(img => img.classList.remove('active'));
+                
+                item.classList.add('active');
+                selectedId = item.dataset.id || null;
+
+                if (!hasSelected) {
+                    hasSelected = true;
+                    // 点击后淡出标题
+                    headerSection.classList.remove('visible');
+                    
+                    // 延迟一点淡入底部按钮
+                    setTimeout(() => {
+                        footerSection.classList.add('visible');
+                    }, 300); 
+                }
+            });
+        });
+
+        startBtn.addEventListener('click', () => {
+            if (selectedId === 'fish') {
+                window.location.href = 'water.html';
+            } else {
+                showComingSoon();
+            }
+        });
+
+    </script>
+</body>
+</html>

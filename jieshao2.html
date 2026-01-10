@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>简介 2</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body, html {
+            width: 100%; height: 100%;
+            overflow: hidden;
+            font-family: "SimSun", "Songti SC", serif;
+            background-color: #4a1818;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        .app-container {
+            position: relative;
+            z-index: 10;
+            height: 100vh;
+            width: 56.25vh;
+            background-image: url('./assets/loading/加载页面背景.jpg');
+            background-repeat: no-repeat;
+            background-position: center center;
+            background-size: cover;
+            box-shadow: 0 0 50px rgba(0,0,0,0.8);
+            overflow: hidden;
+        }
+
+        .ui-layer {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .top-bar {
+            position: absolute;
+            top: 4vh; right: 3vh;
+            display: flex; gap: 1.5vh;
+            pointer-events: auto;
+        }
+
+        .icon-btn-img {
+            width: 4.5vh; height: 4.5vh;
+            object-fit: contain; cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .icon-btn-img:active { transform: scale(0.9); }
+
+        .dialog-container {
+            position: absolute;
+            bottom: 5vh;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 88%;
+            pointer-events: auto;
+        }
+
+        .mascot {
+            position: absolute;
+            top: -6.5vh; left: -1vh;
+            width: 11vh; height: auto;
+            z-index: 40;
+            filter: drop-shadow(2px 2px 0px rgba(255,255,255,0.5));
+        }
+
+        .dialog-content-box {
+            position: relative; width: 100%;
+            background: url('./assets/jieshao/对话框.png') no-repeat center bottom;
+            background-size: 100% 100%;
+            padding: 2.5vh 3vh 3vh 12vh;
+            min-height: 8vh;
+            display: flex; align-items: center;
+        }
+
+        #typing-text {
+            font-family: "STZhongsong", "华文中宋", "SimSun", serif;
+            font-size: 2vh;
+            line-height: 1.4;
+            color: #ffffff;
+            font-weight: bold;
+            margin: 0;
+        }
+
+        .skip-img-btn {
+            position: absolute;
+            bottom: -3.5vh;
+            right: 0;
+            width: 9vh; height: auto;
+            cursor: pointer;
+            z-index: 50;
+            transition: transform 0.1s;
+        }
+        .skip-img-btn:active { transform: scale(0.95); }
+
+        .stage-area {
+            position: absolute;
+            top: 38%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+            height: 50vh;
+            display: flex; justify-content: center; align-items: center;
+            z-index: 20;
+        }
+
+        .exhibition-frame {
+            position: relative;
+            width: 90%;
+            aspect-ratio: 0.947;
+            background: url('./assets/jieshao/剪纸展示框框架.png') no-repeat center center;
+            background-size: 100% 100%;
+            overflow: hidden;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        :root {
+            --jieshao-duration: 26.64s;
+            --period-x: 1px;
+            --period-y: 1px;
+            --pattern-w: 1px;
+            --pattern-h: 1px;
+            --tile-w: 18vh;
+            --tile-h: calc(var(--tile-w) * 0.866);
+            --col-gap:1vh;
+            --row-gap: 0vh;
+            --step-x: calc(var(--tile-w) * 0.75 + var(--col-gap));
+            --step-y: calc(var(--tile-h) + var(--row-gap));
+            --offset-x: -14vh;
+            --offset-y: -3vh;
+        }
+
+        .diagonal-viewport {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .diagonal-scroller {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: calc(var(--period-x) * 2);
+            height: calc(var(--period-y) * 2);
+            transform: translate(calc(var(--period-x) * -1), calc(var(--period-y) * -1));
+            will-change: transform;
+        }
+
+        .diagonal-scroller.is-animating {
+            animation: diagonalMove var(--jieshao-duration) linear infinite;
+        }
+
+        @keyframes diagonalMove {
+            from { transform: translate(calc(var(--period-x) * -1), calc(var(--period-y) * -1)) translate3d(0, 0, 0); }
+            to { transform: translate(calc(var(--period-x) * -1), calc(var(--period-y) * -1)) translate3d(calc(var(--period-x) * -1), calc(var(--period-y) * -1), 0); }
+        }
+
+        .pattern-wrapper {
+            position: absolute;
+            width: var(--period-x);
+            height: var(--period-y);
+        }
+
+        .pattern {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: var(--pattern-w);
+            height: var(--pattern-h);
+        }
+
+        .tile {
+            position: relative;
+            width: var(--tile-w);
+            height: var(--tile-h);
+            flex: 0 0 auto;
+        }
+
+        .tile-cut {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            z-index: 1;
+            mask-repeat: no-repeat;
+            -webkit-mask-size: 100% 100%;
+            mask-size: 100% 100%;
+            -webkit-mask-position: center;
+            mask-position: center;
+        }
+
+        .tile-frame {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .row-track {
+            position: absolute;
+            left: 0;
+            display: flex;
+            gap: var(--col-gap);
+            will-change: transform;
+        }
+
+        .row-track.scroll-left {
+            animation: scrollLeft var(--jieshao-duration) linear infinite;
+        }
+
+        .row-track.even {
+            margin-left: calc(var(--tile-w) * 0.75 + var(--col-gap));
+        }
+
+        @keyframes scrollLeft {
+            0% { transform: translateX(-15vh); }
+            100% { transform: translateX(calc(-1 * var(--tile-w) * 3 - var(--col-gap) * 3)); }
+        }
+
+        @media (max-aspect-ratio: 9/16) {
+            .app-container { width: 100vw; }
+        }
+
+        .popup-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .popup-overlay.active {
+            display: flex;
+        }
+
+        .popup-bg {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: url('./assets/jieshao/弹窗/黑底.png') no-repeat center center;
+            background-size: contain;
+            background-position: center;
+            pointer-events: none;
+        }
+
+        .popup-container {
+            position: relative;
+            width: 70vh;
+            height: 70vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .popup-frame {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: url('./assets/jieshao/弹窗/窗口.png') no-repeat center center;
+            background-size: contain;
+            background-position: center;
+            z-index: 10;
+        }
+
+        .popup-decor-2 {
+            position: absolute;
+            background-size: 20%;
+            top: -1%; right: 13.5%;
+            z-index: 11;
+            cursor: pointer;
+        }
+
+        .popup-decor-2 img {
+            width: auto;
+            height: auto;
+            max-width: 4vh;
+            display: block;
+        }
+
+        .popup-decor-3 {
+            position: absolute;
+            top: -17%; left: 20%;
+            transform: translateX(-0%);
+            width: 50%;
+            pointer-events: auto;
+            z-index: 50;
+        }
+
+        .popup-decor-3 .mascot {
+            position: absolute;
+            top: -2vh; left: -1vh;
+            width: 8vh; height: auto;
+            z-index: 50;
+            filter: drop-shadow(2px 2px 0px rgba(255,255,255,0.5));
+        }
+
+        .popup-decor-3 .dialog-content-box {
+            position: relative; width: 120%;
+            padding: 2vh 2.5vh 2.5vh 10vh;
+            min-height: 6vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .popup-decor-3 .dialog-content-box::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: url('./assets/jieshao/对话框.png') no-repeat center bottom;
+            background-size: 100% 100%;
+            z-index: -1;
+        }
+
+        .popup-decor-3 .popup-title {
+            font-family: "方正大标宋", "FZBiaoSongS-GB", serif;
+            font-size: 1.8vh;
+            color: #ffffff;
+            font-weight: bold;
+            margin: 0 0 0.75vh 0;
+            display: block;
+            width: 100%;
+            clear: both;
+        }
+
+        .popup-decor-3 .popup-content {
+            font-family: "SimSun", "宋体", serif;
+            font-size: 1.8vh;
+            line-height: 2.1vh;
+            color: #ffffff;
+            margin: 0;
+            display: block;
+            width: 100%;
+            clear: both;
+        }
+
+        .popup-cut {
+            position: absolute;
+            width: 90%;
+            height: 90%;
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            z-index: 20;
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="bgm" src="./assets/music/静谧山水.mp3" loop autoplay></audio>
+
+    <div class="app-container">
+
+        <div class="ui-layer">
+            <div class="top-bar">
+                <img src="./assets/jieshao/音效.png" class="icon-btn-img" alt="音效" onclick="toggleSFX(this)">
+                <img src="./assets/jieshao/音量.png" class="icon-btn-img" alt="音乐" onclick="toggleBGM(this)">
+            </div>
+
+            <div class="dialog-container">
+                <img src="./assets/jieshao/小龙立着.png" class="mascot" alt="福珑">
+                <div class="dialog-content-box">
+                    <p id="typing-text"></p>
+                </div>
+                <img src="./assets/jieshao/跳过.png" class="skip-img-btn" onclick="window.location.href='jieshao3.html'">
+            </div>
+        </div>
+
+        <div class="stage-area">
+            <div class="exhibition-frame">
+                <div class="diagonal-viewport">
+                    <div class="row-tracks" id="row-tracks"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="popup-overlay" id="popup">
+            <div class="popup-bg"></div>
+            <div class="popup-container">
+                <div class="popup-frame"></div>
+                <div class="popup-decor-2" onclick="closePopup()">
+                    <img src="./assets/jieshao/弹窗/资源 12.png" alt="">
+                </div>
+                <div class="popup-decor-3">
+                    <img src="./assets/jieshao/小龙立着.png" class="mascot" alt="福珑">
+                    <div class="dialog-content-box">
+                        <p class="popup-title" id="popup-title"></p>
+                        <p class="popup-content" id="popup-text"></p>
+                    </div>
+                </div>
+                <div class="popup-cut" id="popup-cut"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const fullText = `蔚县剪纸是用特制的雕刀在宣纸上刻制出来的。20世纪30年代，以王老赏为代表的一大批民间艺人对大量戏曲人物进行重新设计，使蔚县剪纸步入成熟期。`;
+        const textElement = document.getElementById('typing-text');
+        const popupTitleElement = document.getElementById('popup-title');
+        const popupTextElement = document.getElementById('popup-text');
+        
+        const TILE_FRAME_SRC = './assets/jieshao/模块2.png';
+        const CUT_BASE = './assets/jieshao/剪纸2/';
+
+        function openPopup() {
+            const popupCut = document.getElementById('popup-cut');
+            
+            const contentMap = {
+                11: { title: '闹元宵一老汉推车', content: '老者推车相伴的形象寓意长辈关爱、和睦偕行，搭配的花卉象征幸福关满，整体传递出生活安乐、机伴顺遂的美好祈愿。' },
+                5: { title: '生肖祝酒', content: '生肖猪与生肖狗围坐圆桌碰杯对饮，桌上摆着酒菜器具，底座饰有"祝酒乐" 字样，造型活泼喜庆，尽显热闹欢快的相聚氛围。' },
+                3: { title: '连年有余', content: '娃娃象征多福吉祥，红鲤鱼、荷花与 "连年有余" 的字样呼应，既寓意生活年年富足富余，也借荷花传递了和美顺遂的美好祈愿。' }
+            };
+            
+            const imageOptions = [11, 5, 3];
+            const randomIndex = imageOptions[Math.floor(Math.random() * imageOptions.length)];
+            
+            popupCut.style.backgroundImage = `url('${CUT_BASE}${randomIndex}.png')`;
+            popupTitleElement.innerHTML = contentMap[randomIndex].title;
+            popupTextElement.innerHTML = '';
+            popupTypeWriter(contentMap[randomIndex].content, 0);
+            document.getElementById('popup').classList.add('active');
+        }
+
+        function popupTypeWriter(text, i) {
+            if (i < text.length) {
+                popupTextElement.innerHTML += text.charAt(i);
+                setTimeout(() => popupTypeWriter(text, i + 1), 100);
+            }
+        }
+
+        function closePopup() {
+            document.getElementById('popup').classList.remove('active');
+        }
+
+        document.getElementById('popup').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('popup')) {
+                closePopup();
+            }
+        });
+
+        function createTile(imgId) {
+            const tile = document.createElement('div');
+            tile.className = 'tile';
+            tile.style.cursor = 'pointer';
+
+            const cut = document.createElement('div');
+            cut.className = 'tile-cut';
+            cut.style.backgroundImage = `url('${CUT_BASE}${imgId}.png')`;
+            cut.style.backgroundSize = '75% 75%';
+
+            const frame = document.createElement('img');
+            frame.className = 'tile-frame';
+            frame.alt = '';
+            frame.src = TILE_FRAME_SRC;
+
+            tile.appendChild(cut);
+            tile.appendChild(frame);
+
+            tile.addEventListener('click', () => {
+                openPopup();
+            });
+
+            return tile;
+        }
+
+        function buildPattern() {
+            const tracks = document.createElement('div');
+            tracks.className = 'row-tracks';
+
+            for (let row = 0; row < 5; row++) {
+                const track = document.createElement('div');
+                track.className = 'row-track scroll-left' + (row % 2 === 0 ? '' : ' even');
+                track.style.top = `calc(${row} * var(--step-x) + var(--offset-y))`;
+
+                for (let i = 0; i < 10; i++) {
+                    const imgId = row * 3 + (i % 3) + 1;
+                    const tile = createTile(imgId);
+                    track.appendChild(tile);
+                }
+
+                tracks.appendChild(track);
+            }
+
+            return tracks;
+        }
+
+        function initDiagonalScroller() {
+            const container = document.getElementById('row-tracks');
+            const content = buildPattern();
+            container.appendChild(content);
+        }
+        initDiagonalScroller();
+
+        function typeWriter(text, i) {
+            if (i < text.length) {
+                textElement.innerHTML += text.charAt(i);
+                setTimeout(() => typeWriter(text, i + 1), 100);
+            }
+        }
+
+        const bgm = document.getElementById('bgm');
+        let isBgmPlaying = true;
+
+        function toggleBGM(btn) {
+            if (isBgmPlaying) {
+                bgm.pause();
+                btn.style.opacity = "0.5";
+            } else {
+                bgm.play();
+                btn.style.opacity = "1";
+            }
+            isBgmPlaying = !isBgmPlaying;
+        }
+
+        function toggleSFX(btn) {
+            btn.style.opacity = (btn.style.opacity === "0.5") ? "1" : "0.5";
+        }
+
+        window.onload = function() {
+            setTimeout(() => { typeWriter(fullText, 0); }, 500);
+            bgm.play().catch(() => {
+                isBgmPlaying = false;
+                document.querySelector('.icon-btn-img[alt="音乐"]').style.opacity = "0.5";
+            });
+            document.body.addEventListener('click', () => {
+                if(!isBgmPlaying && bgm.paused) {
+                    bgm.play();
+                    isBgmPlaying = true;
+                    document.querySelector('.icon-btn-img[alt="音乐"]').style.opacity = "1";
+                }
+            }, { once: true });
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>最终海报</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-user-drag: none; -webkit-tap-highlight-color: transparent; }
+
+    body, html {
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+      background-color: #4a1818;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: "华文中宋", "STZhongsong", "Songti SC", serif;
+    }
+
+    .page {
+      position: relative;
+      height: 100vh;
+      aspect-ratio: 9/16;
+      background: #f4edd8;
+      box-shadow: 0 0 20px rgba(0,0,0,0.35);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 海报容器：外层用“海报框.png”，内层用“背景.png” */
+    .poster-shell {
+      position: relative;
+      width: calc(100% - 6vh);
+      margin: 3vh auto 0;
+      flex: 1;
+      background: url('./assets/the_end/海报框.png') no-repeat center/100% 100%;
+      overflow: hidden;
+    }
+
+    .poster-content {
+      position: absolute;
+      inset: 3.2% 3.6% 4.2% 3.6%;
+      background: url('./assets/the_end/背景.png') no-repeat center/cover;
+      overflow: hidden;
+    }
+
+    /* 海报左右上角中英文字 */
+    .corner {
+      position: absolute;
+      top: 5.2%;
+      z-index: 6;
+      color: #111;
+      text-shadow: 0 0.2vh 0.4vh rgba(255,255,255,0.25);
+      pointer-events: none;
+    }
+    .corner-left { left: 5.5%; text-align: left; }
+    .corner-right { right: 5.5%; text-align: right; }
+
+    .corner .cn {
+      font-size: 4.2vh;
+      font-weight: 900;
+      letter-spacing: 0.2vh;
+      line-height: 1.05;
+    }
+    .corner .en {
+      margin-top: 0.8vh;
+      font-size: 2.7vh;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    /* 中央作品图 */
+    .poster-center {
+      position: absolute;
+      left: 50%;
+      top: 55%;
+      transform: translate(-50%, -50%);
+      width: 72%;
+      height: 60%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    #resultImg {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 0.6vh 1.2vh rgba(0,0,0,0.25));
+    }
+
+    .poster-fallback {
+      width: 90%;
+      padding: 2vh;
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 2vh;
+      border: 0.3vh solid rgba(255,255,255,0.9);
+      color: #5c2812;
+      text-align: center;
+      font-size: 2vh;
+      line-height: 1.4;
+      pointer-events: none;
+      display: none;
+    }
+
+    /* 二维码区域 */
+    .qr-area {
+      position: absolute;
+      right: 7.5%;
+      top: 53%;
+      transform: translateY(-50%);
+      width: 22%;
+      z-index: 9999;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 1vh;
+    }
+
+    .qr-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1/1;
+      background: rgba(255,255,255,0.96);
+      border: 0.4vh solid rgba(220, 132, 40, 0.95);
+      box-shadow: 0 0.6vh 1.2vh rgba(0,0,0,0.15);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .qr-label {
+      position: absolute;
+      left: 10%;
+      top: 10%;
+      width: 80%;
+      text-align: center;
+      font-size: 2.2vh;
+      color: #222;
+      letter-spacing: 0.2vh;
+      padding: 0.7vh 0;
+      background: #fff;
+      border: 0.35vh solid #d98a2a;
+      pointer-events: none;
+      opacity: 0.96;
+    }
+
+    #qrImg {
+      position: relative;
+      z-index: 10000;
+      width: 88%;
+      height: 88%;
+      object-fit: contain;
+      margin-top: 0.4vh;
+    }
+
+    .qr-side {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      font-size: 1.8vh;
+      font-weight: bold;
+      color: #5c2812;
+      opacity: 0.9;
+    }
+
+    /* 海报底部装饰图（资源16.png） */
+    .decor-16 {
+      position: absolute;
+      left: 50%;
+      bottom: 5.8%;
+      transform: translateX(-50%);
+      width: 86%;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0.95;
+    }
+
+    /* 底部按钮 */
+    .actions {
+      width: calc(100% - 6vh);
+      margin: 1.6vh auto 2.4vh;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 20;
+      gap: 4%;
+    }
+
+    .action-btn {
+      flex: 1;
+      height: 5.8vh;
+      border: 0.42vh solid rgba(243, 215, 150, 0.98);
+      cursor: pointer;
+      background:
+        radial-gradient(120% 140% at 50% 10%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%),
+        linear-gradient(180deg, #b54112 0%, #8b2b07 55%, #6f1e04 100%);
+      position: relative;
+      padding: 0;
+      border-radius: 0.8vh;
+      /* 有棱角（切角） */
+      clip-path: polygon(
+        1.2vh 0,
+        calc(100% - 1.2vh) 0,
+        100% 1.2vh,
+        100% calc(100% - 1.2vh),
+        calc(100% - 1.2vh) 100%,
+        1.2vh 100%,
+        0 calc(100% - 1.2vh),
+        0 1.2vh
+      );
+      box-shadow:
+        0 0.9vh 1.6vh rgba(0,0,0,0.22),
+        inset 0 0.18vh 0 rgba(255,255,255,0.22),
+        inset 0 -0.25vh 0 rgba(0,0,0,0.20);
+    }
+
+    .action-btn::after {
+      content: '';
+      position: absolute;
+      left: 1.2vh;
+      right: 1.2vh;
+      top: 0.75vh;
+      height: 1.55vh;
+      border-radius: 0.6vh;
+      background: linear-gradient(180deg, rgba(255,255,255,0.26), rgba(255,255,255,0));
+      pointer-events: none;
+      opacity: 0.9;
+    }
+
+    .action-btn .btn-text {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 2vh;
+      font-weight: 900;
+      color: #f6e2b2;
+      letter-spacing: 0.25vh;
+      text-shadow:
+        0 0.35vh 0.65vh rgba(0,0,0,0.38),
+        0 0 0.7vh rgba(255, 215, 140, 0.22);
+      pointer-events: none;
+      padding: 0;
+      border: none;
+      background: transparent;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .action-btn:hover { filter: brightness(1.03); }
+    .action-btn:active {
+      transform: translateY(0.16vh) scale(0.985);
+      box-shadow:
+        0 0.45vh 0.9vh rgba(0,0,0,0.20),
+        inset 0 0.12vh 0 rgba(255,255,255,0.18),
+        inset 0 -0.28vh 0 rgba(0,0,0,0.28);
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="poster-shell">
+      <div class="poster-content">
+        <div class="corner corner-left">
+          <div class="cn">蔚县剪纸</div>
+          <div class="en">Yuxian Paper<br/>Cuttings</div>
+        </div>
+        <div class="corner corner-right">
+          <div class="cn">探索之旅</div>
+          <div class="en">Exploration<br/>Journey</div>
+        </div>
+
+        <div class="poster-center">
+          <img id="resultImg" alt="result" />
+          <div class="poster-fallback" id="posterFallback">参考图加载失败，请返回重试。</div>
+        </div>
+
+        <img class="decor-16" src="./assets/the_end/%E8%B5%84%E6%BA%90%2016.png" alt="decor" />
+
+        <div class="qr-area">
+          <div class="qr-box">
+            <div class="qr-label">二维码</div>
+            <img id="qrImg" alt="qr" src="./assets/%E4%BA%8C%E7%BB%B4%E7%A0%81.png" />
+          </div>
+          <div class="qr-side">扫码开始探索</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="action-btn" id="btnExit" type="button">
+        <span class="btn-text">分享并退出</span>
+      </button>
+      <button class="action-btn" id="btnContinue" type="button">
+        <span class="btn-text">继续创作</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const END_PALETTE_STORAGE_KEY = 'END_PALETTE';
+
+    function setupButtons() {
+      document.getElementById('btnContinue').addEventListener('click', () => {
+        window.location.href = 'show.html';
+      });
+
+      document.getElementById('btnExit').addEventListener('click', async () => {
+        try {
+          if (navigator.share) {
+            await navigator.share({
+              title: '蔚县剪纸',
+              text: '我的作品配色参考图',
+              url: window.location.href
+            });
+          }
+        } catch (e) {
+          // ignore
+        }
+
+        window.location.href = 'home.html';
+      });
+    }
+
+    function getPaletteIndex() {
+      const qs = new URLSearchParams(window.location.search);
+      const raw = qs.get('palette');
+      const n = Number(raw);
+      if (Number.isFinite(n) && n >= 1 && n <= 3) return Math.floor(n);
+
+      try {
+        const stored = Number(localStorage.getItem(END_PALETTE_STORAGE_KEY));
+        if (Number.isFinite(stored) && stored >= 1 && stored <= 3) return Math.floor(stored);
+      } catch (e) {
+        // ignore
+      }
+
+      return 1;
+    }
+
+    function buildRefImageSrc(paletteIndex) {
+      return `./assets/water/鱼/配色${paletteIndex}/参考图.png`;
+    }
+
+    function main() {
+      const img = document.getElementById('resultImg');
+      const fallback = document.getElementById('posterFallback');
+
+      const paletteIndex = getPaletteIndex();
+      img.src = buildRefImageSrc(paletteIndex);
+      img.style.display = 'block';
+      fallback.style.display = 'none';
+
+      img.onerror = () => {
+        img.style.display = 'none';
+        fallback.style.display = 'block';
+        fallback.textContent = `缺少参考图资源：assets/water/鱼/配色${paletteIndex}/参考图.png`;
+      };
+
+      setupButtons();
+    }
+
+    main();
+  </script>
+</body>
+</html>

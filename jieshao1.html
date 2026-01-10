@@ -68,7 +68,7 @@
 
         .dialog-content-box {
             position: relative; width: 100%;
-            background: url('./assets/coming/对话框.png') no-repeat center bottom;
+            background: url('./assets/jieshao/对话框.png') no-repeat center bottom;
             background-size: 100% 100%; 
             padding: 2.5vh 3vh 3vh 12vh; 
             min-height: 8vh;
@@ -109,7 +109,7 @@
             position: relative;
             width: 90%; 
             aspect-ratio: 0.947; 
-            background: url('./assets/coming/剪纸展示框框架.png') no-repeat center center;
+            background: url('./assets/jieshao/剪纸展示框框架.png') no-repeat center center;
             background-size: 100% 100%;
             overflow: hidden;
             display: flex; justify-content: center; align-items: center;
@@ -177,6 +177,127 @@
         @media (max-aspect-ratio: 9/16) {
             .app-container { width: 100vw; }
         }
+
+        .popup-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .popup-overlay.active {
+            display: flex;
+        }
+
+        .popup-bg {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: url('./assets/jieshao/弹窗/黑底.png') no-repeat center center;
+            background-size: contain;
+            background-position: center;
+            pointer-events: none;
+        }
+
+        .popup-container {
+            position: relative;
+            width: 70vh;
+            height: 70vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .popup-frame {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: url('./assets/jieshao/弹窗/窗口.png') no-repeat center center;
+            background-size: contain;
+            background-position: center;
+            z-index: 10;
+        }
+
+        .popup-decor-2 {
+            position: absolute;
+            background-size: 20%;
+            top: -1%; right: 13.5%;
+            z-index: 11;
+            cursor: pointer;
+        }
+
+        .popup-decor-2 img {
+            width: auto;
+            height: auto;
+            max-width: 4vh;
+            display: block;
+        }
+
+        .popup-decor-3 {
+            position: absolute;
+            top: -17%; left: 20%;
+            transform: translateX(-0%);
+            width: 50%;
+            pointer-events: auto;
+            z-index: 50;
+        }
+
+        .popup-decor-3 .mascot {
+            position: absolute;
+            top: -2vh; left: -1vh;
+            width: 8vh; height: auto;
+            z-index: 50;
+            filter: drop-shadow(2px 2px 0px rgba(255,255,255,0.5));
+        }
+
+        .popup-decor-3 .dialog-content-box {
+            position: relative; width: 120%;
+            padding: 2vh 2.5vh 2.5vh 10vh;
+            min-height: 6vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .popup-decor-3 .dialog-content-box::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: url('./assets/jieshao/对话框.png') no-repeat center bottom;
+            background-size: 100% 100%;
+            z-index: -1;
+        }
+
+        .popup-decor-3 .popup-title {
+            font-family: "方正大标宋", "FZBiaoSongS-GB", serif;
+            font-size: 1.8vh;
+            color: #ffffff;
+            font-weight: bold;
+            margin: 0 0 0.75vh 0;
+            display: block;
+            width: 100%;
+            clear: both;
+        }
+
+        .popup-decor-3 .popup-content {
+            font-family: "SimSun", "宋体", serif;
+            font-size: 1.8vh;
+            line-height: 2.1vh;
+            color: #ffffff;
+            margin: 0;
+            display: block;
+            width: 100%;
+            clear: both;
+        }
+
+        .popup-cut {
+            position: absolute;
+            width: 90%;
+            height: 90%;
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            z-index: 20;
+        }
     </style>
 </head>
 <body>
@@ -187,16 +308,16 @@
         
         <div class="ui-layer">
             <div class="top-bar">
-                <img src="./assets/coming/音效.png" class="icon-btn-img" alt="音效" onclick="toggleSFX(this)">
-                <img src="./assets/coming/音量.png" class="icon-btn-img" alt="音乐" onclick="toggleBGM(this)">
+                <img src="./assets/jieshao/音效.png" class="icon-btn-img" alt="音效" onclick="toggleSFX(this)">
+                <img src="./assets/jieshao/音量.png" class="icon-btn-img" alt="音乐" onclick="toggleBGM(this)">
             </div>
 
             <div class="dialog-container">
-                <img src="./assets/coming/小龙立着.png" class="mascot" alt="福珑">
+                <img src="./assets/jieshao/小龙立着.png" class="mascot" alt="福珑">
                 <div class="dialog-content-box">
                     <p id="typing-text"></p>
                 </div>
-                <img src="./assets/coming/跳过.png" class="skip-img-btn" onclick="window.location.href='Introduction.html'">
+                <img src="./assets/jieshao/跳过.png" class="skip-img-btn" onclick="window.location.href='jieshao2.html'">
             </div>
         </div>
 
@@ -205,11 +326,70 @@
                 <div class="animation-placeholder" id="grid-container"></div>
             </div>
         </div>
+
+        <div class="popup-overlay" id="popup">
+            <div class="popup-bg"></div>
+            <div class="popup-container">
+                <div class="popup-frame"></div>
+                <div class="popup-decor-2" onclick="closePopup()">
+                    <img src="./assets/jieshao/弹窗/资源 12.png" alt="">
+                </div>
+                <div class="popup-decor-3">
+                    <img src="./assets/jieshao/小龙立着.png" class="mascot" alt="福珑">
+                    <div class="dialog-content-box">
+                        <p class="popup-title" id="popup-title"></p>
+                        <p class="popup-content" id="popup-text"></p>
+                    </div>
+                </div>
+                <div class="popup-cut" id="popup-cut"></div>
+            </div>
+        </div>
     </div>
 
     <script>
         const fullText = "蔚县剪纸起源于明代，河北省蔚县地方传统手工剪纸技艺，国家级非物质文化遗产代表性项目之一。";
         const textElement = document.getElementById('typing-text');
+        const popupTitleElement = document.getElementById('popup-title');
+        const popupTextElement = document.getElementById('popup-text');
+        const popupCutElement = document.getElementById('popup-cut');
+        
+        const CUT_BASE = './assets/jieshao/剪纸/';
+
+        function openPopup() {
+            const popupCut = document.getElementById('popup-cut');
+            
+            const contentMap = {
+                17: { title: '沙荷间瑞鸟', content: '荷花寓意 "和和美美"，吉祥禽鸟象征祥瑞生机，整体传递出对和美生活、吉祥顺遂的美好祈愿。' },
+                18: { title: '红猫戏花', content: '红色装饰猫环绕着花卉植物。猫常承载"驱邪护宅" 的寓意，鲜艳花卉象征生机与红火。' },
+                19: { title: '荷间瑞鸟', content: '两只孔雀搭配牡丹花与枝叶纹样。孔雀象征吉祥高贵，牡丹寓意富贵繁荣，传递出"富贵吉祥' }
+            };
+            
+            const imageOptions = [17, 18, 19];
+            const randomIndex = imageOptions[Math.floor(Math.random() * imageOptions.length)];
+            
+            popupCut.style.backgroundImage = `url('${CUT_BASE}${randomIndex}.png')`;
+            popupTitleElement.innerHTML = contentMap[randomIndex].title;
+            popupTextElement.innerHTML = '';
+            popupTypeWriter(contentMap[randomIndex].content, 0);
+            document.getElementById('popup').classList.add('active');
+        }
+
+        function popupTypeWriter(text, i) {
+            if (i < text.length) {
+                popupTextElement.innerHTML += text.charAt(i);
+                setTimeout(() => popupTypeWriter(text, i + 1), 100);
+            }
+        }
+
+        function closePopup() {
+            document.getElementById('popup').classList.remove('active');
+        }
+
+        document.getElementById('popup').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('popup')) {
+                closePopup();
+            }
+        });
         
         function generateGridItems() {
             const container = document.getElementById('grid-container');
@@ -221,7 +401,7 @@
                 for(let col = 1; col <= 64; col++) {
                     const offset = (col - 1) % 4;
                     const imgId = baseId + offset + 1; 
-                    htmlContent += `<div class="grid-item row-${row} col-${col}" style="background-image: url('assets/coming/剪纸/${imgId}.png');"></div>`;
+                    htmlContent += `<div class="grid-item row-${row} col-${col}" onclick="openPopup()" style="background-image: url('assets/jieshao/剪纸/${imgId}.png');"></div>`;
                 }
             }
             container.innerHTML = htmlContent;
@@ -253,11 +433,7 @@
             btn.style.opacity = (btn.style.opacity === "0.5") ? "1" : "0.5";
         }
 
-        function redirectToWater(element) {
-            const bgImage = element.style.backgroundImage;
-            const imageNumber = bgImage.match(/(\d+)\.png/)[1];
-            window.location.href = `water.html?image=${imageNumber}`;
-        }
+
 
         window.onload = function() {
             setTimeout(() => { typeWriter(fullText, 0); }, 500);

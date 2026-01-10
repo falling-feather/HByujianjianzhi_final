@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Studio Interaction</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-drag: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+            background-color: #4a1818; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .studio-container {
+            position: relative;
+            height: 100vh;
+            aspect-ratio: 9/16; 
+            background: url('./assets/pen/工作室背景.png') no-repeat center center;
+            background-size: cover; 
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+
+        .trigger-zone {
+            position: absolute;
+            bottom: 25vh; 
+            left: 5vh;    
+            width: 10vh;
+            height: 15vh;
+            z-index: 10;
+            cursor: url('./assets/pen/手指.png'), pointer; 
+        }
+
+        .drag-pen {
+            position: absolute;
+            width: 15vh; 
+            height: auto;
+            pointer-events: none; 
+            transform: translate(-50%, -50%) rotate(-45deg); 
+            display: none; 
+            z-index: 100;
+        }
+
+        .instruction-text {
+            position: absolute;
+            bottom: 4.8vh; 
+            left: 45%; 
+            transform: translateX(-50%);
+            width: 80%;
+            text-align: center;
+            font-family: "华文中宋", "STZhongsong", "Songti SC", serif;
+            font-size: 2.5vh;
+            color: #333;
+            font-weight: bold;
+            pointer-events: none;
+            z-index: 20;
+            transition: color 0.2s ease, transform 0.2s ease;
+        }
+
+        .instruction-text.active {
+            color: #c0392b;
+            transform: translateX(-50%) scale(1.05);
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translate(-50%, -50%) scale(0.8) rotate(-45deg); }
+            to { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-45deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="studio-container" id="scene">
+        <div class="trigger-zone" id="penTrigger"></div>
+
+        <img src="./assets/pen/工作室-笔.png" alt="Brush" class="drag-pen" id="activePen">
+
+        <div class="instruction-text" id="targetTextZone">
+            拖拽画笔工具<br>到此工作区域
+        </div>
+    </div>
+
+    <script>
+        const trigger = document.getElementById('penTrigger');
+        const activePen = document.getElementById('activePen');
+        const scene = document.getElementById('scene');
+        const targetTextZone = document.getElementById('targetTextZone');
+        
+        let pressTimer = null;
+        let isDragging = false;
+        let isHoveringTarget = false;
+
+        const LONG_PRESS_DURATION = 500; 
+        const REDIRECT_URL = "show.html";
+
+        function checkCollision(x, y) {
+            const rect = targetTextZone.getBoundingClientRect();
+            return (
+                x >= rect.left &&
+                x <= rect.right &&
+                y >= rect.top &&
+                y <= rect.bottom
+            );
+        }
+
+        const startHandler = (e) => {
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+            pressTimer = setTimeout(() => {
+                isDragging = true;
+                activePen.style.display = 'block';
+                activePen.classList.add('fade-in');
+                movePen(clientX, clientY);
+                if (navigator.vibrate) navigator.vibrate(50);
+            }, LONG_PRESS_DURATION);
+        };
+
+        const endHandler = (e) => {
+            if (pressTimer) {
+                clearTimeout(pressTimer);
+                pressTimer = null;
+            }
+
+            if (isDragging) {
+                const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+                const clientY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
+
+                if (checkCollision(clientX, clientY)) {
+                    if (REDIRECT_URL) {
+                        window.location.href = REDIRECT_URL;
+                    }
+                }
+
+                isDragging = false;
+                activePen.style.display = 'none';
+                activePen.classList.remove('fade-in');
+                targetTextZone.classList.remove('active');
+                isHoveringTarget = false;
+            }
+        };
+
+        const moveHandler = (e) => {
+            if (isDragging) {
+                e.preventDefault(); 
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                
+                movePen(clientX, clientY);
+
+                const isOver = checkCollision(clientX, clientY);
+                if (isOver !== isHoveringTarget) {
+                    isHoveringTarget = isOver;
+                    if (isHoveringTarget) {
+                        targetTextZone.classList.add('active'); 
+                        if (navigator.vibrate) navigator.vibrate(20); 
+                    } else {
+                        targetTextZone.classList.remove('active');
+                    }
+                }
+            }
+        };
+
+        function movePen(x, y) {
+            const rect = scene.getBoundingClientRect();
+            const relativeX = x - rect.left;
+            const relativeY = y - rect.top;
+            activePen.style.left = relativeX + 'px';
+            activePen.style.top = relativeY + 'px';
+        }
+
+        trigger.addEventListener('mousedown', startHandler);
+        trigger.addEventListener('touchstart', startHandler, {passive: false});
+
+        window.addEventListener('mousemove', moveHandler);
+        window.addEventListener('touchmove', moveHandler, {passive: false});
+
+        window.addEventListener('mouseup', endHandler);
+        window.addEventListener('touchend', endHandler);
+
+    </script>
+</body>
+</html>

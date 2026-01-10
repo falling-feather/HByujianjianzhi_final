@@ -19,7 +19,11 @@
         .app-container {
             position: relative;
             height: 100vh; width: 56.25vh;
-            background: #fff;
+            /* 修改点：背景换成背景.png */
+            background-image: url('./assets/Introduction/背景.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
             display: flex; flex-direction: column; /* 纵向弹性布局 */
             box-shadow: 0 0 50px rgba(0,0,0,0.8);
             overflow: hidden;
@@ -63,6 +67,29 @@
             display: flex; justify-content: center; align-items: center;
         }
 
+        .step-char {
+            position: relative;
+            z-index: 2;
+            font-size: 2.2vh;
+            font-weight: bold;
+            color: #7a7a7a;
+            display: none;
+            line-height: 1;
+        }
+
+        .step-item.is-done .step-char { color: #333; }
+
+        .app-container.phase-process .step-text { display: none; }
+        .app-container.phase-process .step-char { display: block; }
+
+        /* 步骤进度：默认浅灰，完成后恢复原色 */
+        .step-item img {
+            filter: grayscale(1) brightness(0.85) contrast(0.95);
+        }
+        .step-item.is-done img {
+            filter: none;
+        }
+
         .step-bg { position: absolute; width: 100%; height: 100%; object-fit: contain; z-index: 1; }
         .step-text { position: relative; width: 60%; z-index: 2; }
         
@@ -70,7 +97,9 @@
             width: 2vh; height: 0.8vh;
             background: url('./assets/water/UI相关/步骤间的进度条.png') no-repeat center;
             background-size: contain; background-color: #b34d00; 
+            filter: grayscale(1) brightness(0.85) contrast(0.95);
         }
+        .step-connector.is-done { filter: none; }
 
         /* --- Workspace (中间工作区 - 自适应高度) --- */
         .workspace {
@@ -86,17 +115,174 @@
             width: auto; height: auto;
             max-width: 90%; max-height: 90%; 
             aspect-ratio: 16/25;
-            background: url('./assets/water/UI相关/底面.png') no-repeat center center;
-            background-size: 100% 100%;
             position: relative;
             display: flex; justify-content: center; align-items: center;
-            box-shadow: 0 1vh 3vh rgba(0,0,0,0.1);
+            background: transparent;
+            /* box-shadow 移给 bg-layer，随背景下落而消失 */
+            box-shadow: none;
+        }
+
+        /* 专门用于底面背景的图层，方便做下落动画 */
+        .paper-bg-layer {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+            object-fit: fill; /* 撑满容器 */
+            box-shadow: 0 1vh 3vh rgba(0,0,0,0.1); /* 阴影加在这里 */
+            transition: box-shadow 0.5s;
         }
 
         #paper-cut-img {
             width: 70%; height: auto; max-height: 80%;
-            object-fit: contain; transition: filter 0.5s; z-index: 5;
+            object-fit: contain;
+            transition: filter 0.5s, opacity 0.25s ease;
+            z-index: 5;
+            opacity: 0; /* 刚进入页面：浸水前剪纸不显示 */
+            will-change: opacity;
         }
+
+        /* 熏阶段：opacity 由 JS 高频更新，去掉过渡避免“拖泥带水/卡顿感” */
+        .app-container.phase-process #paper-cut-img {
+            transition: filter 0.5s;
+        }
+
+        /* 熏样：整图叠放交叉渐变（鱼（烟）逐渐可见、浸水鱼逐渐消失） */
+        .paper-overlay {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 70%;
+            height: auto;
+            max-height: 80%;
+            object-fit: contain;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 6;
+        }
+
+        .smoke-part {
+            opacity: 0;
+            transition: none;
+            will-change: opacity;
+            filter: blur(0.8px);
+            width: 130%;
+            max-height: 130%;
+        }
+
+        /* 熏样完成后：整张“鱼（烟）”直接完全显示 */
+        .smoke-full {
+            opacity: 0;
+            transition: none;
+            will-change: opacity;
+            z-index: 7;
+            width: 130%;
+            max-height: 130%;
+            filter: none;
+            transform: translate(-50%, -50%) scale(0.9);
+            transform-origin: center;
+        }
+
+        @keyframes smokeFullFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .smoke-full.is-visible {
+            animation: smokeFullFadeIn 5000ms ease forwards;
+        }
+
+        /* 熏样完成后：在鱼（烟）上方叠加等大的 鱼.png */
+        .fish-final {
+            opacity: 0;
+            transition: none;
+            will-change: opacity;
+            z-index: 8;
+            filter: none; /* 确保无滤镜，保持原色 */
+            transform: translate(-50%, -50%) scale(0.585);
+            transform-origin: center;
+        }
+
+        /* 纸钉落点（四角） */
+        .paper-pin {
+            position: absolute;
+            width: 3.2vh;
+            height: auto;
+            z-index: 6;
+            display: none;
+            pointer-events: none;
+        }
+        .paper-pin.pin-1 { top: 1%; left: 5%; }
+        .paper-pin.pin-2 { top: 1%; right: 3%; }
+        .paper-pin.pin-3 { bottom: 4%; left: 5%; }
+        .paper-pin.pin-4 { bottom: 4%; right: 3%; }
+
+        /* 浸水完成后：纸面横版 + 纸钉位置相应调整 */
+        .paper-bg.landscape {
+            aspect-ratio: 25/16;
+            max-width: 95%;
+            max-height: 85%;
+        }
+        .paper-bg.landscape #paper-cut-img {
+            width: 70%;
+            height: auto;
+            max-height: 80%;
+            transform: rotate(-90deg) scale(1.5);
+            transform-origin: center;
+        }
+
+        .paper-bg.landscape .paper-overlay {
+            transform: translate(-50%, -50%) rotate(-90deg) scale(1.25);
+            transform-origin: center;
+        }
+
+        .paper-bg.landscape .smoke-full {
+            transform: translate(-50%, -50%) rotate(-90deg) scale(1.125);
+            transform-origin: center;
+        }
+
+        /* 刻刀完成后，废料下落动画 */
+        @keyframes fallDownFade {
+            0% { transform: translate(-50%, -50%) rotate(-90deg) scale(1.125); opacity: 1; }
+            100% { transform: translate(-50%, 100%) rotate(-85deg) scale(1.125); opacity: 0; }
+        }
+
+        @keyframes bgFallDownFade {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(120%); opacity: 0; }
+        }
+
+        /* 纸钉下落：需要保持原来的 top/left/right/bottom 定位，并叠加 translateY */
+        @keyframes pinFallDownFade {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(20deg); opacity: 0; }
+        }
+
+        /* 烟图下落类 */
+        .smoke-full.fall-out {
+            animation: fallDownFade 2s cubic-bezier(0.55, 0.085, 0.68, 0.53) forwards;
+        }
+
+        /* 底面下落类 */
+        .paper-bg-layer.fall-out {
+            animation: bgFallDownFade 2s cubic-bezier(0.55, 0.085, 0.68, 0.53) forwards;
+            box-shadow: none; /* 下落时移除阴影 */
+        }
+
+        /* 纸钉下落类 */
+        .paper-pin.fall-out {
+            animation: pinFallDownFade 2s cubic-bezier(0.55, 0.085, 0.68, 0.53) forwards;
+        }
+
+        /* 刻刀步骤后，只剩鱼.png */
+        .paper-bg.landscape .fish-final {
+            transform: translate(-50%, -50%) rotate(-90deg) scale(0.84375);
+            transform-origin: center;
+        }
+        .paper-bg.landscape .paper-pin.pin-1 { top: calc(3% - 6px); left: calc(3% + 4px); }
+        .paper-bg.landscape .paper-pin.pin-2 { top: calc(3% -4px); right: 3%; }
+        .paper-bg.landscape .paper-pin.pin-3 { bottom: calc(3% + 2px); left: calc(3% + 4px); }
+        .paper-bg.landscape .paper-pin.pin-4 { bottom: 3%; right: 3%; }
 
         /* --- Toolbar (底部工具栏) --- */
         .toolbar {
@@ -119,6 +305,14 @@
             display: flex; flex-direction: column;
             align-items: center; justify-content: center;
             gap: 0.5vh; height: 100%; min-width: 6vh;
+            touch-action: none;
+        }
+
+        /* 未完成前置步骤：按钮不可用 */
+        .tool-item.disabled {
+            pointer-events: none;
+            filter: grayscale(1);
+            opacity: 0.45;
         }
 
         .tool-upper-box {
@@ -138,6 +332,11 @@
         }
 
         .placeholder-text { font-size: 1.5vh; color: #333; font-weight: bold; }
+        .tool-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
         .tool-img-bucket { width: 100%; height: 100%; object-fit: contain; }
         .tool-label-img {
             height: 1.8vh; width: auto; object-fit: contain;
@@ -170,9 +369,64 @@
             pointer-events: none; z-index: 100;
             display: none; transform: rotate(-10deg); 
         }
+
+        #drag-pencil,
+        #drag-pin {
+            position: fixed;
+            pointer-events: none;
+            z-index: 100;
+            display: none;
+            transform: translate(-50%, -50%);
+        }
+
+        #drag-pencil {
+            width: 9vh;
+            transform: translate(-50%, -50%) rotate(-25deg);
+        }
+
+        #drag-pin {
+            width: 6vh;
+            transform: translate(-50%, -50%) rotate(-10deg);
+        }
+
+        #drag-candle,
+        #drag-knife {
+            position: fixed;
+            pointer-events: none;
+            z-index: 100;
+            display: none;
+            transform: translate(-50%, -50%);
+        }
+
+        #drag-candle { width: 8vh; }
+        #drag-knife { width: 9vh; transform: translate(-50%, -50%) rotate(-25deg); }
+
+
+        /* 工具栏阶段切换 */
+        #tools-process { display: none; }
+        .app-container.phase-process #tools-water { display: none; }
+        .app-container.phase-process #tools-process { display: flex; }
         #pouring-bucket {
             position: absolute; width: 10vh; height: auto;
             z-index: 50; display: none; bottom: 15%; right: 15%; 
+        }
+
+        /* --- 引导层（覆盖，不改动原布局） --- */
+        .guide-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 1200;
+            display: none;
+            pointer-events: auto;
+        }
+        .guide-overlay.active { display: block; }
+
+        .guide-image {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
         }
 
         @media (max-aspect-ratio: 9/16) {
@@ -186,7 +440,7 @@
 <div class="app-container">
     <div class="header">
         <div class="header-left-group">
-            <div class="back-btn" onclick="window.location.href='coming.html'">←</div>
+            <div class="back-btn" onclick="window.location.href='show.html'">←</div>
             <div class="page-title-text">花鸟虫鱼</div>
         </div>
 
@@ -194,43 +448,58 @@
             <div class="step-item">
                 <img src="./assets/water/UI相关/上方已进行的步骤.png" class="step-bg">
                 <img src="./assets/water/涉及文字/画文字.png" class="step-text">
+                <span class="step-char" aria-hidden="true">画</span>
             </div>
             <div class="step-connector"></div>
             
             <div class="step-item">
                 <img src="./assets/water/UI相关/上方已进行的步骤.png" class="step-bg">
                 <img src="./assets/water/涉及文字/钉文字.png" class="step-text">
+                <span class="step-char" aria-hidden="true">钉</span>
             </div>
             <div class="step-connector"></div>
 
             <div class="step-item">
                 <img src="./assets/water/UI相关/上方已进行的步骤.png" class="step-bg">
                 <img src="./assets/water/涉及文字/浸文字.png" class="step-text">
+                <span class="step-char" aria-hidden="true">浸</span>
             </div>
         </div>
     </div>
 
     <div class="workspace">
         <div class="paper-bg" id="drop-zone">
+            <img class="paper-bg-layer" id="bg-layer" src="./assets/water/UI相关/底面.png" alt="">
+
             <img id="paper-cut-img" src="./assets/water/UI相关/浸水前的剪纸.png" alt="剪纸">
+
             <img id="pouring-bucket" src="./assets/water/UI相关/拖动后松手的水桶.png">
+
+            <img class="paper-pin pin-1" id="paperPin1" src="./assets/water/UI相关/俯视纸钉.png" alt="">
+            <img class="paper-pin pin-2" id="paperPin2" src="./assets/water/UI相关/俯视纸钉.png" alt="">
+            <img class="paper-pin pin-3" id="paperPin3" src="./assets/water/UI相关/俯视纸钉.png" alt="">
+            <img class="paper-pin pin-4" id="paperPin4" src="./assets/water/UI相关/俯视纸钉.png" alt="">
         </div>
     </div>
 
     <div class="toolbar">
-        <div class="tools-group">
-            <div class="tool-item">
+        <div class="tools-group" id="tools-water">
+            <div class="tool-item" id="pencil-tool">
                 <div class="tool-upper-box">
                     <div class="tool-base-bg"></div>
-                    <div class="tool-icon-inner"><span class="placeholder-text">铅笔</span></div>
+                    <div class="tool-icon-inner">
+                        <img src="./assets/water/UI相关/铅笔.png" class="tool-img" alt="铅笔">
+                    </div>
                 </div>
                 <img src="./assets/water/涉及文字/铅笔文字.png" class="tool-label-img">
             </div>
 
-            <div class="tool-item">
+            <div class="tool-item" id="pin-tool">
                 <div class="tool-upper-box">
                     <div class="tool-base-bg"></div>
-                    <div class="tool-icon-inner"><span class="placeholder-text">纸钉</span></div>
+                    <div class="tool-icon-inner">
+                        <img src="./assets/water/UI相关/纸钉.png" class="tool-img" alt="纸钉">
+                    </div>
                 </div>
                 <img src="./assets/water/涉及文字/纸钉文字.png" class="tool-label-img">
             </div>
@@ -246,27 +515,673 @@
             </div>
         </div>
 
+        <div class="tools-group" id="tools-process">
+            <div class="tool-item" id="candle-tool">
+                <div class="tool-upper-box">
+                    <div class="tool-base-bg"></div>
+                    <div class="tool-icon-inner">
+                        <img src="./assets/Introduction/蜡烛.png" class="tool-img" alt="蜡烛">
+                    </div>
+                </div>
+                <div class="placeholder-text">蜡烛</div>
+            </div>
+
+            <div class="tool-item" id="knife-tool">
+                <div class="tool-upper-box">
+                    <div class="tool-base-bg"></div>
+                    <div class="tool-icon-inner">
+                        <img src="./assets/Introduction/刻刀.png" class="tool-img" alt="刻刀">
+                    </div>
+                </div>
+                <div class="placeholder-text">刻刀</div>
+            </div>
+
+            <div class="tool-item" id="brush-tool">
+                <div class="tool-upper-box">
+                    <div class="tool-base-bg"></div>
+                    <div class="tool-icon-inner">
+                        <img src="./assets/Introduction/毛笔.png" class="tool-img" alt="毛笔">
+                    </div>
+                </div>
+                <div class="placeholder-text">毛笔</div>
+            </div>
+        </div>
+
         <div class="divider"></div>
         <div class="sidebar-title">
             <img src="./assets/water/涉及文字/工具栏文字.png" alt="工具栏">
         </div>
     </div>
+
+    <div class="guide-overlay" id="guideOverlay" aria-hidden="true">
+        <img class="guide-image" id="guideImage" alt="引导">
+    </div>
 </div>
 
 <img id="custom-cursor" src="./assets/water/UI相关/手指点击.png" alt="Hand">
 <img id="drag-bucket" src="./assets/water/UI相关/工具栏中的水桶.png" alt="Dragging Bucket">
+<img id="drag-pencil" src="./assets/water/UI相关/铅笔.png" alt="Dragging Pencil">
+<img id="drag-pin" src="./assets/water/UI相关/纸钉.png" alt="Dragging Pin">
+<img id="drag-candle" src="./assets/Introduction/蜡烛.png" alt="Dragging Candle">
+<img id="drag-knife" src="./assets/Introduction/刻刀.png" alt="Dragging Knife">
+
 
 <script>
-    // JS 逻辑保持不变
+    const appContainer = document.querySelector('.app-container');
     const cursor = document.getElementById('custom-cursor');
+    const guideOverlay = document.getElementById('guideOverlay');
+    const guideImage = document.getElementById('guideImage');
+
+    const pencilTool = document.getElementById('pencil-tool');
+    const pinTool = document.getElementById('pin-tool');
     const bucketTool = document.getElementById('bucket-tool');
+    const candleTool = document.getElementById('candle-tool');
+    const knifeTool = document.getElementById('knife-tool');
+    const brushTool = document.getElementById('brush-tool');
+
+    const toolsWater = document.getElementById('tools-water');
+    const toolsProcess = document.getElementById('tools-process');
+
     const dragBucket = document.getElementById('drag-bucket');
+    const dragPencil = document.getElementById('drag-pencil');
+    const dragPin = document.getElementById('drag-pin');
+    const dragCandle = document.getElementById('drag-candle');
+    const dragKnife = document.getElementById('drag-knife');
+
     const dropZone = document.getElementById('drop-zone');
     const mainPaper = document.getElementById('paper-cut-img');
     const pouringBucket = document.getElementById('pouring-bucket');
+    const bgLayer = document.getElementById('bg-layer');
+
+    const SMOKE_IMG_SRC = './assets/water/UI相关/鱼（烟）.png';
+    const FISH_FINAL_SRC = './assets/water/UI相关/鱼.png';
+
+    // 多个“更碎、更小、更随机”的区域（用椭圆裁剪 + 软边 mask），百分比坐标基于烟图盒子。
+    // 使用固定 seed 的伪随机，保证每次刷新分布一致（视觉随机但可控）。
+    const SMOKE_CIRCLES = (() => {
+        let s = 20260109 >>> 0;
+        const rand = () => {
+            // LCG: fast + deterministic
+            s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+            return s / 4294967296;
+        };
+
+        const regions = [];
+        const COUNT = 54;      // 越大越“碎”
+        const MIN_DIST = 7.0;  // 中心点最小间距（百分比）避免扎堆
+
+        const minD2 = MIN_DIST * MIN_DIST;
+        let guard = 0;
+        while (regions.length < COUNT && guard < COUNT * 60) {
+            guard++;
+            const x = 8 + rand() * 84;
+            const y = 10 + rand() * 80;
+            // 圆(椭圆)稍微大一点
+            const rx = 3.8 + rand() * 3.2;
+            const ry = 3.8 + rand() * 3.2;
+
+            let ok = true;
+            for (let i = 0; i < regions.length; i++) {
+                const dx = x - regions[i].x;
+                const dy = y - regions[i].y;
+                if ((dx * dx + dy * dy) < minD2) { ok = false; break; }
+            }
+            if (ok) regions.push({ x, y, rx, ry });
+        }
+        return regions;
+    })();
+
+    const smokeParts = [];
+    let smokeFullImg = null;
+    let fishFinalImg = null;
+
+    function setSmokeFinalVisible(visible) {
+        if (!smokeFullImg) return;
+        smokeFullImg.classList.toggle('is-visible', !!visible);
+        // 兜底：让非可见状态保持为 0
+        if (!visible) smokeFullImg.style.opacity = '0';
+        if (visible) {
+            // 触发淡入动画时，保证起点是 0
+            smokeFullImg.style.opacity = '0';
+            // 防止“碎块叠加”导致整体发白：完成时只显示整图
+            for (let i = 0; i < smokeParts.length; i++) {
+                if (smokeParts[i]) smokeParts[i].style.opacity = '0';
+            }
+        }
+    }
+
+    function setFishFinalVisible(visible) {
+        if (!fishFinalImg) return;
+        fishFinalImg.classList.toggle('is-visible', !!visible);
+        if (!visible) {
+            fishFinalImg.style.opacity = '0';
+            fishFinalImg.style.filter = 'none';
+            return;
+        }
+        // 触发淡入动画时，保证起点是 0
+        fishFinalImg.style.opacity = '0';
+    }
+
+    function buildSmokeParts() {
+        if (!smokeFullImg) {
+            const full = document.createElement('img');
+            full.className = 'paper-overlay smoke-full';
+            full.alt = '';
+            full.src = SMOKE_IMG_SRC;
+            full.style.opacity = '0';
+            dropZone.appendChild(full);
+            smokeFullImg = full;
+        }
+
+        if (!fishFinalImg) {
+            const fish = document.createElement('img');
+            // 复用 smoke-full 的尺寸/动画，fish-final 只负责 z-index
+            fish.className = 'paper-overlay smoke-full fish-final';
+            fish.alt = '';
+            fish.src = FISH_FINAL_SRC;
+            fish.style.opacity = '0';
+            dropZone.appendChild(fish);
+            fishFinalImg = fish;
+        }
+
+        if (smokeParts.length) return;
+        for (let i = 0; i < SMOKE_CIRCLES.length; i++) {
+            const img = document.createElement('img');
+            img.className = 'paper-overlay smoke-part';
+            img.alt = '';
+            img.src = SMOKE_IMG_SRC;
+            img.style.opacity = '0';
+            const c = SMOKE_CIRCLES[i];
+            const mask = `radial-gradient(ellipse ${c.rx}% ${c.ry}% at ${c.x}% ${c.y}%, rgba(255,255,255,1) 0%, rgba(255,255,255,1) 12%, rgba(255,255,255,0.22) 74%, rgba(255,255,255,0) 100%)`;
+            img.style.clipPath = 'none';
+            img.style.webkitMaskImage = mask;
+            img.style.maskImage = mask;
+            dropZone.appendChild(img);
+            smokeParts.push(img);
+        }
+    }
+
+    const stepItems = Array.from(document.querySelectorAll('.steps-group .step-item'));
+    const stepConnectors = Array.from(document.querySelectorAll('.steps-group .step-connector'));
+    const stepChars = Array.from(document.querySelectorAll('.steps-group .step-item .step-char'));
+
+    const paperPins = [
+        document.getElementById('paperPin1'),
+        document.getElementById('paperPin2'),
+        document.getElementById('paperPin3'),
+        document.getElementById('paperPin4')
+    ];
     
     let isDragging = false;
+    let draggingTool = null; // 'bucket' | 'pencil' | 'pin'
     let cursorHideTimer = null; 
+
+    let pinPlacedCount = 0;
+    const pinsShown = [false, false, false, false];
+
+    let phase = 'water'; // 'water' | 'process'
+    let hasEnteredProcessPhase = false;
+
+    // 熏样：蜡烛上端判定 + 多个圆形区域分别渐变
+    const SMOKE_TOTAL_MS = 4200; // 全部区域合计的总时长（可调）
+    let smokeProgress = []; // 每个区域 0..1（build 后初始化）
+    let smokeActiveIndex = -1;
+    let smokeLastTs = 0;
+    let smokeRafId = 0;
+    let lastDragPos = null;
+    let candleTipOffsetY = 0;
+
+    // 刻样：刻刀进度
+    const CARVE_REQ_MS = 2000; // 需要在鱼身上移动总计2秒
+    let carveElapsed = 0;
+    let carveLastTs = 0;
+    let carveRafId = 0;
+
+    function applySmokeProgress() {
+        if (!smokeParts.length) return;
+        let sum = 0;
+        for (let i = 0; i < smokeProgress.length; i++) {
+            const p = Math.max(0, Math.min(1, smokeProgress[i]));
+            sum += p;
+            if (smokeParts[i]) smokeParts[i].style.opacity = String(p);
+        }
+        const avg = sum / smokeProgress.length;
+        // 保持之前的“交叉渐变”理解：随着烟图逐步出现，浸水鱼整体逐步淡出
+        mainPaper.style.opacity = String(1 - avg);
+        return avg;
+    }
+
+    function resetSmokeUI() {
+        buildSmokeParts();
+        smokeProgress = new Array(smokeParts.length).fill(0);
+        smokeActiveIndex = -1;
+        smokeLastTs = 0;
+        for (let i = 0; i < smokeParts.length; i++) smokeParts[i].style.opacity = '0';
+        setSmokeFinalVisible(false);
+        setFishFinalVisible(false);
+        mainPaper.style.opacity = '1';
+    }
+
+    function cancelSmokeHover() {
+        smokeLastTs = 0;
+    }
+
+    function ensureSmokeRaf() {
+        if (smokeRafId) return;
+        smokeRafId = requestAnimationFrame(smokeTick);
+    }
+
+    function stopSmokeRaf() {
+        if (!smokeRafId) return;
+        cancelAnimationFrame(smokeRafId);
+        smokeRafId = 0;
+    }
+
+    function smokeTick(nowTs) {
+        smokeRafId = 0;
+
+        // 仅在“拖拽蜡烛 + process 阶段 + 未完成熏样”时运行
+        if (!isDragging || draggingTool !== 'candle' || phase !== 'process' || processStepsState.smokeDone) {
+            smokeLastTs = 0;
+            return;
+        }
+
+        if (!lastDragPos) {
+            smokeLastTs = 0;
+            ensureSmokeRaf();
+            return;
+        }
+
+        // 判定更宽松：用蜡烛“整张图”做判定区域（并外扩一圈），覆盖到的多个区域可同时推进。
+        const candleRect = dragCandle.getBoundingClientRect();
+
+        if (!smokeParts.length) {
+            ensureSmokeRaf();
+            return;
+        }
+
+        // 以烟图覆盖层的矩形范围做坐标归一（更贴近实际显示区域）
+        const overlayRect = smokeParts[0].getBoundingClientRect();
+
+        // 判定区域外扩：更容易命中，且一次可覆盖多个烟痕区域
+        const pad = Math.max(candleRect.width, candleRect.height) * 2;
+        const hitLeft = candleRect.left - pad;
+        const hitRight = candleRect.right + pad;
+        const hitTop = candleRect.top - pad;
+        const hitBottom = candleRect.bottom + pad;
+
+        // 找到所有“中心点落在判定区域内”的烟痕区域
+        const active = [];
+        for (let i = 0; i < SMOKE_CIRCLES.length; i++) {
+            const c = SMOKE_CIRCLES[i];
+            const cx = overlayRect.left + (overlayRect.width * c.x) / 100;
+            const cy = overlayRect.top + (overlayRect.height * c.y) / 100;
+            if (cx >= hitLeft && cx <= hitRight && cy >= hitTop && cy <= hitBottom) {
+                active.push(i);
+            }
+        }
+
+        if (active.length === 0) {
+            smokeLastTs = 0;
+            ensureSmokeRaf();
+            return;
+        }
+
+        if (!smokeLastTs) smokeLastTs = nowTs;
+        const dt = Math.max(0, nowTs - smokeLastTs);
+        smokeLastTs = nowTs;
+
+        const perPartMs = SMOKE_TOTAL_MS / smokeProgress.length;
+        const step = (dt / perPartMs) / active.length;
+        for (let k = 0; k < active.length; k++) {
+            const idx = active[k];
+            smokeProgress[idx] = Math.min(1, smokeProgress[idx] + step);
+        }
+
+        const avg = applySmokeProgress() || 0;
+
+        // 区域数量变多后，不要求“每个都点到 100%”，平均进度够了就算完成
+        if (avg >= 0.92) {
+            for (let i = 0; i < smokeProgress.length; i++) smokeProgress[i] = 1;
+            applySmokeProgress();
+            // 完成：鱼（烟）整图直接完全显示
+            setSmokeFinalVisible(true);
+            setFishFinalVisible(true);
+            mainPaper.style.opacity = '0';
+            // 熏样完成：回到竖屏状态
+            dropZone.classList.remove('landscape');
+            markStepDone('smoke');
+            smokeLastTs = 0;
+            // 移除：熏完成后不自动弹引导，因为引导已在进入阶段时一并展示
+            return;
+        }
+
+        ensureSmokeRaf();
+    }
+
+    // --- 刻刀逻辑 ---
+    function ensureCarveRaf() {
+        if (carveRafId) return;
+        carveRafId = requestAnimationFrame(carveTick);
+    }
+
+    function stopCarveRaf() {
+        if (!carveRafId) return;
+        cancelAnimationFrame(carveRafId);
+        carveRafId = 0;
+    }
+
+    function carveTick(nowTs) {
+        carveRafId = 0;
+
+        if (!isDragging || draggingTool !== 'knife' || phase !== 'process' || !processStepsState.smokeDone || processStepsState.carveDone) {
+            carveLastTs = 0;
+            return;
+        }
+
+        if (!lastDragPos || !fishFinalImg) {
+            carveLastTs = 0;
+            ensureCarveRaf();
+            return;
+        }
+
+        // 判定：刻刀是否在鱼（烟）上方
+        const knifeRect = dragKnife.getBoundingClientRect();
+        const fishRect = fishFinalImg.getBoundingClientRect();
+        
+        const centerX = knifeRect.left + knifeRect.width / 2;
+        const centerY = knifeRect.top + knifeRect.height / 2;
+
+        if (centerX > fishRect.left && centerX < fishRect.right && 
+            centerY > fishRect.top && centerY < fishRect.bottom) {
+            
+            if (!carveLastTs) carveLastTs = nowTs;
+            const dt = Math.max(0, nowTs - carveLastTs);
+            carveLastTs = nowTs;
+            
+            carveElapsed += dt;
+
+            // 刻刀进度只由时间控制，不再对鱼应用变色/滤镜
+            // const progress = Math.min(1, carveElapsed / CARVE_REQ_MS);
+
+            if (carveElapsed >= CARVE_REQ_MS) {
+                markStepDone('carve');
+                // 刻完：底面、废料、纸钉 全部下落
+                performCarveFallEffect();
+                return;
+            }
+        } else {
+            carveLastTs = 0;
+        }
+
+        ensureCarveRaf();
+    }
+
+    function performCarveFallEffect() {
+        // 1. 底面下落
+        if (bgLayer) bgLayer.classList.add('fall-out');
+        // 2. 烟图（废料）下落
+        if (smokeFullImg) smokeFullImg.classList.add('fall-out');
+        // 3. 四个纸钉也一起下落
+        for (let i = 0; i < paperPins.length; i++) {
+            if (paperPins[i]) paperPins[i].classList.add('fall-out');
+        }
+    }
+
+    // --- 步骤控制 ---
+    // water: 铅笔 -> 纸钉(四角都钉上) -> 水桶
+    const waterStepsState = {
+        pencilDone: false,
+        pinDone: false,
+        soakDone: false
+    };
+
+    // process: 熏(蜡烛) -> 刻(刻刀) -> 染(毛笔)
+    const processStepsState = {
+        smokeDone: false,
+        carveDone: false,
+        dyeDone: false
+    };
+
+    function setToolEnabled(el, enabled) {
+        if (!el) return;
+        el.classList.toggle('disabled', !enabled);
+        el.setAttribute('aria-disabled', String(!enabled));
+    }
+
+    function updateToolsByProgress() {
+        if (phase === 'water') {
+            setToolEnabled(pencilTool, !waterStepsState.pencilDone);
+            setToolEnabled(pinTool, waterStepsState.pencilDone && !waterStepsState.pinDone);
+            setToolEnabled(bucketTool, waterStepsState.pencilDone && waterStepsState.pinDone && !waterStepsState.soakDone);
+        } else {
+            // process: 熏 -> 刻 -> 染（顺序解锁）
+            setToolEnabled(candleTool, !processStepsState.smokeDone);
+            setToolEnabled(knifeTool, processStepsState.smokeDone && !processStepsState.carveDone);
+            setToolEnabled(brushTool, processStepsState.smokeDone && processStepsState.carveDone);
+        }
+    }
+
+    function updateStepsUI() {
+        if (phase === 'water') {
+            // step 1: 画(铅笔)  step 2: 钉(纸钉)  step 3: 浸(水桶)
+            if (stepItems[0]) stepItems[0].classList.toggle('is-done', waterStepsState.pencilDone);
+            if (stepItems[1]) stepItems[1].classList.toggle('is-done', waterStepsState.pinDone);
+            if (stepItems[2]) stepItems[2].classList.toggle('is-done', waterStepsState.soakDone);
+
+            if (stepConnectors[0]) stepConnectors[0].classList.toggle('is-done', waterStepsState.pencilDone);
+            if (stepConnectors[1]) stepConnectors[1].classList.toggle('is-done', waterStepsState.pinDone);
+        } else {
+            // step 1: 熏(蜡烛)  step 2: 刻(刻刀)  step 3: 染(毛笔)
+            if (stepChars[0]) stepChars[0].textContent = '熏';
+            if (stepChars[1]) stepChars[1].textContent = '刻';
+            if (stepChars[2]) stepChars[2].textContent = '染';
+
+            if (stepItems[0]) stepItems[0].classList.toggle('is-done', processStepsState.smokeDone);
+            if (stepItems[1]) stepItems[1].classList.toggle('is-done', processStepsState.carveDone);
+            if (stepItems[2]) stepItems[2].classList.toggle('is-done', processStepsState.dyeDone);
+
+            if (stepConnectors[0]) stepConnectors[0].classList.toggle('is-done', processStepsState.smokeDone);
+            if (stepConnectors[1]) stepConnectors[1].classList.toggle('is-done', processStepsState.carveDone);
+        }
+    }
+
+    function markStepDone(stepName) {
+        if (phase === 'water') {
+            if (stepName === 'pencil' && !waterStepsState.pencilDone) waterStepsState.pencilDone = true;
+            if (stepName === 'pin' && !waterStepsState.pinDone) waterStepsState.pinDone = true;
+            if (stepName === 'soak' && !waterStepsState.soakDone) waterStepsState.soakDone = true;
+        } else {
+            if (stepName === 'smoke' && !processStepsState.smokeDone) processStepsState.smokeDone = true;
+            if (stepName === 'carve' && !processStepsState.carveDone) processStepsState.carveDone = true;
+            if (stepName === 'dye' && !processStepsState.dyeDone) processStepsState.dyeDone = true;
+        }
+        updateStepsUI();
+        updateToolsByProgress();
+    }
+
+    // --- 调试快捷键：双击/双击屏幕 自动完成下一步 ---
+    function debugCompleteNextStep() {
+        if (guideOverlay.classList.contains('active')) {
+            hideGuide();
+        }
+
+        if (phase === 'water') {
+            if (!waterStepsState.pencilDone) {
+                mainPaper.style.opacity = '1';
+                markStepDone('pencil');
+                return;
+            }
+            if (!waterStepsState.pinDone) {
+                // 直接点亮四角纸钉
+                for (let i = 0; i < paperPins.length; i++) {
+                    pinsShown[i] = true;
+                    if (paperPins[i]) paperPins[i].style.display = 'block';
+                }
+                pinPlacedCount = paperPins.length;
+                markStepDone('pin');
+                return;
+            }
+            if (!waterStepsState.soakDone) {
+                performSoaking();
+                markStepDone('soak');
+                return;
+            }
+            if (!hasEnteredProcessPhase) {
+                enterProcessPhase();
+            }
+            return;
+        }
+
+        // phase === 'process'
+        if (!processStepsState.smokeDone) {
+            if (!smokeProgress.length) {
+                resetSmokeUI();
+            }
+            for (let i = 0; i < smokeProgress.length; i++) smokeProgress[i] = 1;
+            applySmokeProgress();
+            setSmokeFinalVisible(true);
+            setFishFinalVisible(true);
+            mainPaper.style.opacity = '0';
+            dropZone.classList.remove('landscape');
+            markStepDone('smoke');
+            // 调试跳过熏样
+            return;
+        }
+        if (!processStepsState.carveDone) {
+            carveElapsed = CARVE_REQ_MS;
+            markStepDone('carve');
+            performCarveFallEffect();
+            return;
+        }
+        // 染
+    }
+
+    document.addEventListener('dblclick', (e) => {
+        if (isDragging) return;
+        debugCompleteNextStep();
+    });
+
+    let lastTapTime = 0;
+    let lastTapX = 0;
+    let lastTapY = 0;
+    document.addEventListener('touchend', (e) => {
+        if (isDragging) return;
+        if (!e.changedTouches || e.changedTouches.length === 0) return;
+        const t = e.changedTouches[0];
+        const now = Date.now();
+        const dt = now - lastTapTime;
+        const dx = t.clientX - lastTapX;
+        const dy = t.clientY - lastTapY;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+
+        if (dt > 0 && dt < 300 && dist < 30) {
+            lastTapTime = 0;
+            debugCompleteNextStep();
+            return;
+        }
+        lastTapTime = now;
+        lastTapX = t.clientX;
+        lastTapY = t.clientY;
+    }, { passive: true });
+
+    function enterProcessPhase() {
+        if (hasEnteredProcessPhase) return;
+        hasEnteredProcessPhase = true;
+
+        phase = 'process';
+        appContainer.classList.add('phase-process');
+        dropZone.classList.add('landscape');
+
+        // 切换后：三个新步骤都未完成
+        processStepsState.smokeDone = false;
+        processStepsState.carveDone = false;
+        processStepsState.dyeDone = false;
+
+        // 熏样交叉渐变：从“浸水后的剪纸(显示)”到“鱼（烟）(显示)”
+        resetSmokeUI();
+
+        updateStepsUI();
+        updateToolsByProgress();
+
+        // 防御：隐藏任何拖拽残影
+        hideAllDragElements();
+        isDragging = false;
+        draggingTool = null;
+
+        // 进入新阶段：立刻展示引导（Smoke -> Carve 连播）
+        setTimeout(() => {
+            if (!guideOverlay.classList.contains('active')) {
+                startProcessTour();
+            }
+        }, 250);
+    }
+
+    // --- 引导逻辑 ---
+    const GUIDE_SRC = {
+        pencil: './assets/water/guide/guide-pencil.png',
+        pin: './assets/water/guide/guide-pin.png',
+        soak: './assets/water/guide/guide-soak.png',
+        smoke: './assets/water/guide/guide-smoke.png',
+        carve: './assets/water/guide/guide-carve.png',
+        dye: './assets/water/guide/guide-dye.png'
+    };
+
+    let guideMode = 'none'; // 'tour' | 'manual'
+    let guideStep = 0; 
+
+    function showGuide(step, mode) {
+        guideMode = mode;
+        guideStep = step;
+        guideOverlay.classList.add('active');
+
+        guideImage.style.display = 'block';
+
+        if (mode === 'tour-water') {
+            if (step === 1) guideImage.src = GUIDE_SRC.pencil;
+            else if (step === 2) guideImage.src = GUIDE_SRC.pin;
+            else if (step === 3) guideImage.src = GUIDE_SRC.soak;
+        } else if (mode === 'tour-process') {
+            // 这里加入了 carve
+            if (step === 1) guideImage.src = GUIDE_SRC.smoke;
+            else if (step === 2) guideImage.src = GUIDE_SRC.carve;
+        }
+
+        // 引导出现时，确保拖拽状态被打断
+        isDragging = false;
+        dragBucket.style.display = 'none';
+        pouringBucket.style.display = 'none';
+    }
+
+    function hideGuide() {
+        guideOverlay.classList.remove('active');
+        guideMode = 'none';
+        guideStep = 0;
+    }
+
+    function startTour() {
+        showGuide(1, 'tour-water');
+    }
+
+    function startProcessTour() {
+        // 先展示步骤1（熏），点击后会进入步骤2（刻）
+        showGuide(1, 'tour-process');
+    }
+
+    guideOverlay.addEventListener('click', () => {
+        if (guideMode === 'tour-water' || guideMode === 'tour-process') {
+            // process 阶段现在有 2 个连续引导（Smoke -> Carve）
+            const maxSteps = (guideMode === 'tour-process') ? 2 : 3;
+            const next = guideStep + 1;
+            if (next <= maxSteps) {
+                showGuide(next, guideMode);
+            } else {
+                hideGuide();
+            }
+        } else {
+            hideGuide();
+        }
+    });
 
     function resetCursorTimer() {
         if (isDragging) { cursor.style.opacity = 0; return; }
@@ -294,54 +1209,265 @@
         return { x: e.clientX, y: e.clientY };
     }
 
-    function startDrag(e) {
-        e.preventDefault();
+    function getDragElementByTool(tool) {
+        if (tool === 'bucket') return dragBucket;
+        if (tool === 'pencil') return dragPencil;
+        if (tool === 'pin') return dragPin;
+        if (tool === 'candle') return dragCandle;
+        if (tool === 'knife') return dragKnife;
+        return null;
+    }
+
+    function hideAllDragElements() {
+        dragBucket.style.display = 'none';
+        dragPencil.style.display = 'none';
+        dragPin.style.display = 'none';
+        dragCandle.style.display = 'none';
+        dragKnife.style.display = 'none';
+    }
+
+    function beginDragAt(tool, pos) {
+        draggingTool = tool;
         isDragging = true;
-        const pos = getEventPos(e);
-        dragBucket.style.display = 'block';
-        dragBucket.style.left = pos.x + 'px';
-        dragBucket.style.top = pos.y + 'px';
-        cursor.style.opacity = 0; 
-        if (cursorHideTimer) clearTimeout(cursorHideTimer); 
+        hideAllDragElements();
+        const el = getDragElementByTool(tool);
+        if (el) {
+            el.style.display = 'block';
+            el.style.left = pos.x + 'px';
+            el.style.top = pos.y + 'px';
+        }
+        cursor.style.opacity = 0;
+        if (cursorHideTimer) clearTimeout(cursorHideTimer);
+
+        if (tool === 'candle') {
+            lastDragPos = pos;
+            smokeLastTs = 0;
+            const r = dragCandle.getBoundingClientRect();
+            candleTipOffsetY = r.height ? r.height * 0.42 : 0;
+            ensureSmokeRaf();
+        } else if (tool === 'knife') {
+            lastDragPos = pos;
+            carveLastTs = 0;
+            ensureCarveRaf();
+        }
     }
 
     function moveDrag(e) {
         if (!isDragging) return;
         e.preventDefault();
         const pos = getEventPos(e);
-        dragBucket.style.left = pos.x + 'px';
-        dragBucket.style.top = pos.y + 'px';
+        lastDragPos = pos;
+        const el = getDragElementByTool(draggingTool);
+        if (el) {
+            el.style.left = pos.x + 'px';
+            el.style.top = pos.y + 'px';
+        }
+
+        if (draggingTool === 'candle' && phase === 'process' && !processStepsState.smokeDone) {
+            ensureSmokeRaf();
+        }
+        if (draggingTool === 'knife' && phase === 'process' && processStepsState.smokeDone && !processStepsState.carveDone) {
+            ensureCarveRaf();
+        }
+    }
+
+    function getPinDropMarginPx(rect) {
+        const base = Math.min(rect.width, rect.height);
+        return Math.min(60, Math.max(18, base * 0.08));
+    }
+
+    function isInRectWithMargin(pos, rect, marginPx) {
+        return (
+            pos.x > rect.left - marginPx &&
+            pos.x < rect.right + marginPx &&
+            pos.y > rect.top - marginPx &&
+            pos.y < rect.bottom + marginPx
+        );
+    }
+
+    function getPinIndexFromPos(pos, rect) {
+        const x = Math.min(rect.right, Math.max(rect.left, pos.x));
+        const y = Math.min(rect.bottom, Math.max(rect.top, pos.y));
+        const cx = (rect.left + rect.right) / 2;
+        const cy = (rect.top + rect.bottom) / 2;
+        const isLeft = x < cx;
+        const isTop = y < cy;
+        if (isTop && isLeft) return 0;
+        if (isTop && !isLeft) return 1;
+        if (!isTop && isLeft) return 2;
+        return 3;
+    }
+
+    function showPinByIndex(index) {
+        if (index == null || index < 0 || index >= paperPins.length) return;
+        if (pinsShown[index]) return;
+        pinsShown[index] = true;
+        paperPins[index].style.display = 'block';
+        pinPlacedCount += 1;
+        if (pinPlacedCount >= paperPins.length) {
+            markStepDone('pin');
+        }
     }
 
     function endDrag(e) {
         if (!isDragging) return;
         isDragging = false;
-        dragBucket.style.display = 'none';
+        hideAllDragElements();
         resetCursorTimer();
+
+        if (draggingTool === 'candle') {
+            cancelSmokeHover();
+            stopSmokeRaf();
+            lastDragPos = null;
+        }
+        if (draggingTool === 'knife') {
+            stopCarveRaf();
+            lastDragPos = null;
+        }
 
         const rect = dropZone.getBoundingClientRect();
         let pos = e.changedTouches ? { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY } : { x: e.clientX, y: e.clientY };
 
-        if (pos.x > rect.left && pos.x < rect.right && pos.y > rect.top && pos.y < rect.bottom) {
-            performSoaking();
+        const strictInDropZone = (pos.x > rect.left && pos.x < rect.right && pos.y > rect.top && pos.y < rect.bottom);
+        const isInDropZone = (draggingTool === 'pin')
+            ? isInRectWithMargin(pos, rect, getPinDropMarginPx(rect))
+            : strictInDropZone;
+
+        if (isInDropZone) {
+            if (draggingTool === 'bucket') {
+                performSoaking();
+                markStepDone('soak');
+            } else if (draggingTool === 'pencil') {
+                mainPaper.style.opacity = '1';
+                markStepDone('pencil');
+            } else if (draggingTool === 'pin') {
+                const idx = getPinIndexFromPos(pos, rect);
+                showPinByIndex(idx);
+            } else if (draggingTool === 'knife') {
+                // 刻刀逻辑移至 carveTick
+            }
         }
+
+        draggingTool = null;
     }
 
     function performSoaking() {
         pouringBucket.style.display = 'block';
         setTimeout(() => {
             mainPaper.src = "./assets/water/UI相关/浸水后的剪纸.png";
+            mainPaper.style.opacity = '1';
             mainPaper.style.filter = "sepia(0.3) brightness(0.9)"; 
             setTimeout(() => { pouringBucket.style.display = 'none'; }, 1000);
         }, 500);
+
+        setTimeout(() => {
+            enterProcessPhase();
+        }, 1600);
     }
 
-    bucketTool.addEventListener('mousedown', startDrag);
-    bucketTool.addEventListener('touchstart', startDrag, {passive: false});
+    function startBucketDrag(e) {
+        if (bucketTool.classList.contains('disabled')) return;
+        e.preventDefault();
+        beginDragAt('bucket', getEventPos(e));
+    }
+
+    const LONG_PRESS_MS = 500;
+    const MOVE_CANCEL_DIST = 8; 
+    function bindLongPressDrag(toolEl, toolName) {
+        let timer = null;
+        let startPos = null;
+        let longPressed = false;
+
+        function clear() {
+            if (timer) {
+                clearTimeout(timer);
+                timer = null;
+            }
+        }
+
+        function onStart(e) {
+            if (guideOverlay.classList.contains('active')) return;
+            if (toolEl.classList.contains('disabled')) return;
+            if (e.cancelable) e.preventDefault();
+            longPressed = false;
+            startPos = getEventPos(e);
+            clear();
+            timer = setTimeout(() => {
+                timer = null;
+                longPressed = true;
+                beginDragAt(toolName, startPos);
+            }, LONG_PRESS_MS);
+        }
+
+        function onMove(e) {
+            if (!startPos) return;
+            const pos = getEventPos(e);
+
+            if (!longPressed) {
+                const dx = pos.x - startPos.x;
+                const dy = pos.y - startPos.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist >= MOVE_CANCEL_DIST) {
+                    clear();
+                    startPos = null;
+                    return;
+                }
+                return;
+            }
+            if (e.cancelable) e.preventDefault();
+            moveDrag(e);
+        }
+
+        function onEnd(e) {
+            clear();
+            startPos = null;
+            if (longPressed) {
+                endDrag(e);
+            }
+            longPressed = false;
+        }
+
+        toolEl.addEventListener('mousedown', (e) => { e.preventDefault(); onStart(e); });
+        toolEl.addEventListener('touchstart', (e) => { onStart(e); }, { passive: false });
+
+        document.addEventListener('mousemove', onMove);
+        document.addEventListener('touchmove', onMove, { passive: false });
+        document.addEventListener('mouseup', onEnd);
+        document.addEventListener('touchend', onEnd);
+        document.addEventListener('touchcancel', onEnd);
+    }
+
+    bucketTool.addEventListener('mousedown', startBucketDrag);
+    bucketTool.addEventListener('touchstart', startBucketDrag, { passive: false });
+
+    bindLongPressDrag(pencilTool, 'pencil');
+    bindLongPressDrag(pinTool, 'pin');
+    bindLongPressDrag(candleTool, 'candle');
+    bindLongPressDrag(knifeTool, 'knife');
+    
+    // 修改brush-tool为点击跳转
+    brushTool.addEventListener('click', () => {
+        // 设置染步骤为完成，更新进度条
+        markStepDone('dye');
+        // 跳转到finalstep.html
+        window.location.href = 'finalstep.html';
+    });
+
     document.addEventListener('mousemove', moveDrag);
-    document.addEventListener('touchmove', moveDrag, {passive: false});
+    document.addEventListener('touchmove', moveDrag, { passive: false });
     document.addEventListener('mouseup', endDrag);
     document.addEventListener('touchend', endDrag);
+    document.addEventListener('touchcancel', endDrag);
+
+    window.addEventListener('load', () => {
+        mainPaper.style.opacity = '0';
+        updateStepsUI();
+        updateToolsByProgress();
+        appContainer.classList.remove('phase-process');
+        dropZone.classList.remove('landscape');
+        setTimeout(startTour, 300);
+        buildSmokeParts();
+    });
 </script>
 
 </body>
