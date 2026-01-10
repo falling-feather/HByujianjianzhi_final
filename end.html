@@ -91,6 +91,26 @@
       height: 100%;
       object-fit: contain;
       filter: drop-shadow(0 0.6vh 1.2vh rgba(0,0,0,0.25));
+      opacity: 0;
+      transform: translateY(0) scale(1);
+      transform-origin: center;
+      transition: opacity 0.5s ease;
+      will-change: transform;
+    }
+
+    #resultImg.is-loaded {
+      opacity: 1;
+      animation: resultFloat 2.8s ease-in-out infinite;
+    }
+
+    @keyframes resultFloat {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-0.7vh) scale(1.012); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #resultImg { transition: none; }
+      #resultImg.is-loaded { animation: none; }
     }
 
     .poster-fallback {
@@ -110,10 +130,10 @@
     /* 二维码区域 */
     .qr-area {
       position: absolute;
-      right: 7.5%;
-      top: 53%;
+      right: 3.0%;
+      top: 78%;
       transform: translateY(-50%);
-      width: 22%;
+      width: 33%;
       z-index: 9999;
       display: flex;
       flex-direction: row;
@@ -156,10 +176,13 @@
       width: 88%;
       height: 88%;
       object-fit: contain;
-      margin-top: 0.4vh;
+      margin-top: 1.2vh;
+      transform: translateY(0.3vh);
     }
 
     .qr-side {
+      position: relative;
+      transform: translateX(1.75vh);
       writing-mode: vertical-rl;
       text-orientation: upright;
       font-size: 1.8vh;
@@ -286,9 +309,9 @@
         <img class="decor-16" src="./assets/the_end/%E8%B5%84%E6%BA%90%2016.png" alt="decor" />
 
         <div class="qr-area">
-          <div class="qr-box">
+          <div class="qr-box" style="left: 16px; top: -2px;">
             <div class="qr-label">二维码</div>
-            <img id="qrImg" alt="qr" src="./assets/%E4%BA%8C%E7%BB%B4%E7%A0%81.png" />
+            <img id="qrImg" alt="qr" src="./assets/%E4%BA%8C%E7%BB%B4%E7%A0%81.png" style="top: -6px; left: 0px;">
           </div>
           <div class="qr-side">扫码开始探索</div>
         </div>
@@ -358,6 +381,11 @@
       img.src = buildRefImageSrc(paletteIndex);
       img.style.display = 'block';
       fallback.style.display = 'none';
+
+      img.classList.remove('is-loaded');
+      img.onload = () => {
+        img.classList.add('is-loaded');
+      };
 
       img.onerror = () => {
         img.style.display = 'none';

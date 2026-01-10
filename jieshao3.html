@@ -206,6 +206,23 @@
             isolation: isolate;
         }
 
+        /* 仅允许点击的剪纸：角标 + 手型（用真实 img，避免部分环境下伪元素不显示） */
+        .module-item.is-clickable {
+            cursor: pointer;
+        }
+
+        .finger-badge {
+            position: absolute;
+            right: 0%;
+            bottom: 0%;
+            width: 3.6vh;
+            height: 3.6vh;
+            object-fit: contain;
+            pointer-events: none;
+            filter: drop-shadow(0 0.25vh 0.45vh rgba(0,0,0,0.25));
+            z-index: 20;
+        }
+
         .module-cut {
             position: absolute;
             inset: 0;
@@ -457,7 +474,15 @@
         function createModuleItem(imgId) {
             const item = document.createElement('div');
             item.className = 'module-item';
-            item.style.cursor = 'pointer';
+            item.style.cursor = 'default';
+
+            // 仅 8 / 11 / 12 可点击并打开弹窗
+            const clickableMap = { 8: true, 11: true, 12: true };
+            const isClickable = !!clickableMap[imgId];
+            if (isClickable) {
+                item.classList.add('is-clickable');
+                item.style.cursor = 'pointer';
+            }
 
             const cut = document.createElement('div');
             cut.className = 'module-cut';
@@ -472,7 +497,17 @@
             item.appendChild(frame);
             item.appendChild(cut);
 
-            item.addEventListener('click', () => openPopup());
+            if (isClickable) {
+                const badge = document.createElement('img');
+                badge.className = 'finger-badge';
+                badge.alt = '';
+                badge.src = './assets/common/common-手指点击.png';
+                item.appendChild(badge);
+            }
+
+            if (isClickable) {
+                item.addEventListener('click', () => openPopup(imgId));
+            }
 
             return item;
         }
@@ -518,22 +553,20 @@
             btn.style.opacity = (btn.style.opacity === "0.5") ? "1" : "0.5";
         }
 
-        function openPopup() {
+        function openPopup(imgId) {
             const popupCut = document.getElementById('popup-cut');
             
             const contentMap = {
-                1: { title: '沙悟净持杖', content: '沙僧在《西游记》里象征忠厚可靠、护航顺遂，既承载了经典故事的趣味，也传递出 "伴护平安、稳靠顺遂" 的美好祈愿。' },
-                9: { title: '哪吒踏轮持戟', content: '哪吒在民间象征勇敢正义、降妖护正，既承载了经典故事的趣味，也传递出"驱邪安正、勇敢顺遂"的美好祈愿。' },
+                1: { title: '沙悟净持杖', content: '沙僧在《西游记》例象征忠厚可靠、护航顺遂，既承载了经典故事的趣味，也传递出“伴护平安、稳靠顺遂”的美好祈愿。' },
+                9: { title: '哪吒踏轮持戟', content: '哪吒在民间象征勇敢正义、降妖护正，既承载了经典故事的趣味，也传递出“驱邪安正、勇敢顺遂”的美好祈愿。' },
                 12: { title: '彩饰美猴王', content: '美猴王在民间象征机智勇敢、神通护佑，这剪纸既承载了经典神话的趣味，也传递出"驱邪避凶、灵动顺遂" 的美好祈愿。' }
             };
-            
-            const imageOptions = [1, 9, 12];
-            const randomIndex = imageOptions[Math.floor(Math.random() * imageOptions.length)];
-            
-            popupCut.style.backgroundImage = `url('${CUT_BASE}${randomIndex}.png')`;
-            popupTitleElement.innerHTML = contentMap[randomIndex].title;
+
+            const target = contentMap[imgId] ? imgId : 12;
+            popupCut.style.backgroundImage = `url('${CUT_BASE}${CUT_FILES.get(target)}')`;
+            popupTitleElement.innerHTML = contentMap[target].title;
             popupTextElement.innerHTML = '';
-            popupTypeWriter(contentMap[randomIndex].content, 0);
+            popupTypeWriter(contentMap[target].content, 0);
             document.getElementById('popup').classList.add('active');
         }
 

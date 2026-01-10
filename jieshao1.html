@@ -133,12 +133,34 @@
         }
 
         .grid-item {
+            position: relative;
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
             width: 100%; height: 100%;
-            cursor: url('./assets/water/手指点击.png') 0 0, pointer;
+            cursor: default;
             pointer-events: auto;
+            overflow: visible;
+        }
+
+        /* 仅允许点击的剪纸：角标 + 手型 */
+        .grid-item.is-clickable {
+            cursor: pointer;
+        }
+
+        .grid-item.is-clickable::after {
+            content: '';
+            position: absolute;
+            /* 放在格子内部右下角，避免被父容器 overflow:hidden 裁剪 */
+            /* 相对左上移 1/4 个“模块”长度（模块=单个格子） */
+            right: calc(6% + 45%);
+            bottom: calc(2%);
+            width: 2vh;
+            height: 2vh;
+            background: url('./assets/common/common-手指点击.png') no-repeat center/contain;
+            pointer-events: none;
+            filter: drop-shadow(0 0.25vh 0.45vh rgba(0,0,0,0.25));
+            z-index: 999;
         }
 
         @keyframes row1Animation {
@@ -147,14 +169,15 @@
                 opacity: 1; 
             }
             100% { 
-                transform: translateX(calc(-50% - 5px)) rotate(-45deg) scale(1.28); 
+                /* 位移加倍：速度翻倍（时长不变） */
+                transform: translateX(calc(-200% - 20px)) rotate(-45deg) scale(1.28); 
                 opacity: 1; 
             }
         }
 
         @keyframes row2Animation {
             0% { 
-                transform: translateX(calc(-50% - 5px)) rotate(-45deg) scale(1.28); 
+                transform: translateX(calc(-200% - 20px)) rotate(-45deg) scale(1.28); 
                 opacity: 1; 
             }
             100% { 
@@ -163,7 +186,7 @@
             }
         }
 
-        /* 8倍时长，保持速度不变 */
+        /* 加速：保持时长不变，通过位移加倍实现速度翻倍 */
         .grid-item.row-1,
         .grid-item.row-3 {
             animation: row1Animation 26.64s infinite linear;
@@ -355,7 +378,7 @@
         
         const CUT_BASE = './assets/jieshao/剪纸/';
 
-        function openPopup() {
+        function openPopup(popupId) {
             const popupCut = document.getElementById('popup-cut');
             
             const contentMap = {
@@ -363,14 +386,12 @@
                 18: { title: '红猫戏花', content: '红色装饰猫环绕着花卉植物。猫常承载"驱邪护宅" 的寓意，鲜艳花卉象征生机与红火。' },
                 19: { title: '荷间瑞鸟', content: '两只孔雀搭配牡丹花与枝叶纹样。孔雀象征吉祥高贵，牡丹寓意富贵繁荣，传递出"富贵吉祥' }
             };
-            
-            const imageOptions = [17, 18, 19];
-            const randomIndex = imageOptions[Math.floor(Math.random() * imageOptions.length)];
-            
-            popupCut.style.backgroundImage = `url('${CUT_BASE}${randomIndex}.png')`;
-            popupTitleElement.innerHTML = contentMap[randomIndex].title;
+
+            const target = contentMap[popupId] ? popupId : 17;
+            popupCut.style.backgroundImage = `url('${CUT_BASE}${target}.png')`;
+            popupTitleElement.innerHTML = contentMap[target].title;
             popupTextElement.innerHTML = '';
-            popupTypeWriter(contentMap[randomIndex].content, 0);
+            popupTypeWriter(contentMap[target].content, 0);
             document.getElementById('popup').classList.add('active');
         }
 
@@ -395,13 +416,33 @@
             const container = document.getElementById('grid-container');
             let htmlContent = '';
             const rowBaseIds = [0, 4, 8, 12]; 
+
+            // 仅允许点击：编号 2 / 11 / 14，并分别对应弹窗 17 / 18 / 19
+            const clickableMap = {
+                2: 17,
+                11: 18,
+                14: 19
+            };
+
+            // 交换图2与图6的位置（显示编号互换），点击/弹窗逻辑也随“显示编号”一起交换
+            const swapMap = {
+                2: 6,
+                6: 2
+            };
             
             for(let row = 1; row <= 4; row++) {
                 const baseId = rowBaseIds[row - 1]; 
                 for(let col = 1; col <= 64; col++) {
                     const offset = (col - 1) % 4;
-                    const imgId = baseId + offset + 1; 
-                    htmlContent += `<div class="grid-item row-${row} col-${col}" onclick="openPopup()" style="background-image: url('assets/jieshao/剪纸/${imgId}.png');"></div>`;
+                    const imgId = baseId + offset + 1;
+                    const displayId = swapMap[imgId] || imgId;
+
+                    const popupId = clickableMap[displayId];
+                    if (popupId) {
+                        htmlContent += `<div class="grid-item is-clickable row-${row} col-${col}" onclick="openPopup(${popupId})" style="background-image: url('assets/jieshao/剪纸/${displayId}.png');"></div>`;
+                    } else {
+                        htmlContent += `<div class="grid-item row-${row} col-${col}" style="background-image: url('assets/jieshao/剪纸/${displayId}.png');"></div>`;
+                    }
                 }
             }
             container.innerHTML = htmlContent;
@@ -416,6 +457,7 @@
         }
 
         const bgm = document.getElementById('bgm');
+        // 默认播放（若浏览器拦截自动播放，会在 onload 里回退为“未播放”状态）
         let isBgmPlaying = true;
 
         function toggleBGM(btn) {
@@ -437,23 +479,31 @@
 
         window.onload = function() {
             setTimeout(() => { typeWriter(fullText, 0); }, 500);
-            bgm.play().catch(() => {
+
+            // 音乐默认播放
+            const musicBtn = document.querySelector('.icon-btn-img[alt="音乐"]');
+            if (musicBtn) musicBtn.style.opacity = "1";
+
+            // 某些移动端/浏览器会拦截自动播放；如果被拦截，就回退为“未播放”状态
+            try {
+                const playPromise = bgm.play();
+                if (playPromise && typeof playPromise.then === 'function') {
+                    playPromise
+                        .then(() => {
+                            isBgmPlaying = true;
+                            if (musicBtn) musicBtn.style.opacity = "1";
+                        })
+                        .catch(() => {
+                            isBgmPlaying = false;
+                            if (musicBtn) musicBtn.style.opacity = "0.5";
+                        });
+                }
+            } catch (_) {
                 isBgmPlaying = false;
-                document.querySelector('.icon-btn-img[alt="音乐"]').style.opacity = "0.5";
-            });
-            document.body.addEventListener('click', () => {
-                if(!isBgmPlaying && bgm.paused) {
-                    bgm.play();
-                    isBgmPlaying = true;
-                    document.querySelector('.icon-btn-img[alt="音乐"]').style.opacity = "1";
-                }
-            }, { once: true });
+                if (musicBtn) musicBtn.style.opacity = "0.5";
+            }
             
-            document.getElementById('grid-container').addEventListener('click', function(e) {
-                if(e.target.classList.contains('grid-item')) {
-                    redirectToWater(e.target);
-                }
-            });
+            // 仅编号 2/11/14 可点击并打开弹窗；其它剪纸不再响应点击
         };
     </script>
 </body>

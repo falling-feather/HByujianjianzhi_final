@@ -1000,7 +1000,7 @@
         updateToolsByProgress();
     }
 
-    // --- 调试快捷键：双击/双击屏幕 自动完成下一步 ---
+    // --- 调试快捷：双击屏幕 自动完成下一步 ---
     function debugCompleteNextStep() {
         if (guideOverlay.classList.contains('active')) {
             hideGuide();
@@ -1056,11 +1056,6 @@
         }
         // 染
     }
-
-    document.addEventListener('dblclick', (e) => {
-        if (isDragging) return;
-        debugCompleteNextStep();
-    });
 
     let lastTapTime = 0;
     let lastTapX = 0;
@@ -1329,9 +1324,12 @@
         let pos = e.changedTouches ? { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY } : { x: e.clientX, y: e.clientY };
 
         const strictInDropZone = (pos.x > rect.left && pos.x < rect.right && pos.y > rect.top && pos.y < rect.bottom);
+        // 判定优化：对非 pin 工具也给一点“容错边距”，更贴近 UI 体验（不需要必须丢进正中）
+        const marginPx = getPinDropMarginPx(rect);
+        const softMarginPx = Math.round(marginPx * 0.6);
         const isInDropZone = (draggingTool === 'pin')
-            ? isInRectWithMargin(pos, rect, getPinDropMarginPx(rect))
-            : strictInDropZone;
+            ? isInRectWithMargin(pos, rect, marginPx)
+            : (strictInDropZone || isInRectWithMargin(pos, rect, softMarginPx));
 
         if (isInDropZone) {
             if (draggingTool === 'bucket') {
@@ -1365,85 +1363,111 @@
         }, 1600);
     }
 
-    function startBucketDrag(e) {
-        if (bucketTool.classList.contains('disabled')) return;
-        e.preventDefault();
-        beginDragAt('bucket', getEventPos(e));
-    }
-
     const LONG_PRESS_MS = 500;
     const MOVE_CANCEL_DIST = 8; 
-    function bindLongPressDrag(toolEl, toolName) {
-        let timer = null;
-        let startPos = null;
-        let longPressed = false;
 
-        function clear() {
-            if (timer) {
-                clearTimeout(timer);
-                timer = null;
-            }
+    // 长按判定：除“水桶”外，其它工具统一长按触发拖拽
+    let pressTimer = null;
+    let pressStartPos = null;
+    let pressLongPressed = false;
+    let pressToolName = null;
+    let pressToolEl = null;
+
+    function clearPress() {
+        if (pressTimer) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
         }
+        pressStartPos = null;
+        pressLongPressed = false;
+        pressToolName = null;
+        pressToolEl = null;
+    }
 
+    function bindLongPressDrag(toolEl, toolName) {
         function onStart(e) {
+            if (isDragging) return;
             if (guideOverlay.classList.contains('active')) return;
             if (toolEl.classList.contains('disabled')) return;
             if (e.cancelable) e.preventDefault();
-            longPressed = false;
-            startPos = getEventPos(e);
-            clear();
-            timer = setTimeout(() => {
-                timer = null;
-                longPressed = true;
-                beginDragAt(toolName, startPos);
+
+            clearPress();
+            pressToolEl = toolEl;
+            pressToolName = toolName;
+            pressLongPressed = false;
+            pressStartPos = getEventPos(e);
+
+            pressTimer = setTimeout(() => {
+                pressTimer = null;
+                pressLongPressed = true;
+                beginDragAt(toolName, pressStartPos);
             }, LONG_PRESS_MS);
         }
 
-        function onMove(e) {
-            if (!startPos) return;
-            const pos = getEventPos(e);
-
-            if (!longPressed) {
-                const dx = pos.x - startPos.x;
-                const dy = pos.y - startPos.y;
-                const dist = Math.sqrt(dx * dx + dy * dy);
-                if (dist >= MOVE_CANCEL_DIST) {
-                    clear();
-                    startPos = null;
-                    return;
-                }
-                return;
-            }
-            if (e.cancelable) e.preventDefault();
-            moveDrag(e);
-        }
-
-        function onEnd(e) {
-            clear();
-            startPos = null;
-            if (longPressed) {
-                endDrag(e);
-            }
-            longPressed = false;
-        }
-
-        toolEl.addEventListener('mousedown', (e) => { e.preventDefault(); onStart(e); });
+        toolEl.addEventListener('mousedown', (e) => { onStart(e); });
         toolEl.addEventListener('touchstart', (e) => { onStart(e); }, { passive: false });
-
-        document.addEventListener('mousemove', onMove);
-        document.addEventListener('touchmove', onMove, { passive: false });
-        document.addEventListener('mouseup', onEnd);
-        document.addEventListener('touchend', onEnd);
-        document.addEventListener('touchcancel', onEnd);
     }
 
-    bucketTool.addEventListener('mousedown', startBucketDrag);
-    bucketTool.addEventListener('touchstart', startBucketDrag, { passive: false });
+    // 水桶：保持“点一下就能拖”的交互（与最开始一致）
+    function startBucketDrag(e) {
+        if (isDragging) return;
+        if (guideOverlay.classList.contains('active')) return;
+        if (bucketTool.classList.contains('disabled')) return;
+        if (e.cancelable) e.preventDefault();
+        clearPress();
+        beginDragAt('bucket', getEventPos(e));
+    }
+
+    function onGlobalMove(e) {
+        // 已在拖拽中：无论由长按还是水桶即时触发，都需要跟随移动
+        if (isDragging) {
+            if (e.cancelable) e.preventDefault();
+            moveDrag(e);
+            return;
+        }
+
+        if (!pressToolName || !pressStartPos) return;
+        const pos = getEventPos(e);
+
+        if (!pressLongPressed) {
+            const dx = pos.x - pressStartPos.x;
+            const dy = pos.y - pressStartPos.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist >= MOVE_CANCEL_DIST) {
+                clearPress();
+            }
+            return;
+        }
+        if (e.cancelable) e.preventDefault();
+        moveDrag(e);
+    }
+
+    function onGlobalEnd(e) {
+        // 已在拖拽中：结束拖拽（长按/水桶即时都适用）
+        if (isDragging) {
+            clearPress();
+            endDrag(e);
+            return;
+        }
+
+        // 仅仅是点了一下（没达到长按）：取消等待即可
+        if (!pressToolName) return;
+        clearPress();
+    }
+
+    document.addEventListener('mousemove', onGlobalMove);
+    document.addEventListener('touchmove', onGlobalMove, { passive: false });
+    document.addEventListener('mouseup', onGlobalEnd);
+    document.addEventListener('touchend', onGlobalEnd);
+    document.addEventListener('touchcancel', onGlobalEnd);
 
     bindLongPressDrag(pencilTool, 'pencil');
     bindLongPressDrag(pinTool, 'pin');
     bindLongPressDrag(candleTool, 'candle');
     bindLongPressDrag(knifeTool, 'knife');
+
+    bucketTool.addEventListener('mousedown', startBucketDrag);
+    bucketTool.addEventListener('touchstart', startBucketDrag, { passive: false });
     
     // 修改brush-tool为点击跳转
     brushTool.addEventListener('click', () => {
@@ -1452,12 +1476,6 @@
         // 跳转到finalstep.html
         window.location.href = 'finalstep.html';
     });
-
-    document.addEventListener('mousemove', moveDrag);
-    document.addEventListener('touchmove', moveDrag, { passive: false });
-    document.addEventListener('mouseup', endDrag);
-    document.addEventListener('touchend', endDrag);
-    document.addEventListener('touchcancel', endDrag);
 
     window.addEventListener('load', () => {
         mainPaper.style.opacity = '0';

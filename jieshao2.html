@@ -122,7 +122,8 @@
             --period-y: 1px;
             --pattern-w: 1px;
             --pattern-h: 1px;
-            --tile-w: 18vh;
+            /* 模块2整体放大到 1.2 倍 */
+            --tile-w: calc(18vh * 1.2);
             --tile-h: calc(var(--tile-w) * 0.866);
             --col-gap:1vh;
             --row-gap: 0vh;
@@ -177,6 +178,23 @@
             width: var(--tile-w);
             height: var(--tile-h);
             flex: 0 0 auto;
+        }
+
+        /* 仅允许点击的剪纸：角标 + 手型（用真实 img，避免部分环境下伪元素不显示） */
+        .tile.is-clickable {
+            cursor: pointer;
+        }
+
+        .finger-badge {
+            position: absolute;
+            right: 20%;
+            bottom: 10%;
+            width: 2.4vh;
+            height: 2.4vh;
+            object-fit: contain;
+            pointer-events: none;
+            filter: drop-shadow(0 0.25vh 0.45vh rgba(0,0,0,0.25));
+            z-index: 10;
         }
 
         .tile-cut {
@@ -407,22 +425,20 @@
         const TILE_FRAME_SRC = './assets/jieshao/模块2.png';
         const CUT_BASE = './assets/jieshao/剪纸2/';
 
-        function openPopup() {
+        function openPopup(imgId) {
             const popupCut = document.getElementById('popup-cut');
             
             const contentMap = {
-                11: { title: '闹元宵一老汉推车', content: '老者推车相伴的形象寓意长辈关爱、和睦偕行，搭配的花卉象征幸福关满，整体传递出生活安乐、机伴顺遂的美好祈愿。' },
                 5: { title: '生肖祝酒', content: '生肖猪与生肖狗围坐圆桌碰杯对饮，桌上摆着酒菜器具，底座饰有"祝酒乐" 字样，造型活泼喜庆，尽显热闹欢快的相聚氛围。' },
-                3: { title: '连年有余', content: '娃娃象征多福吉祥，红鲤鱼、荷花与 "连年有余" 的字样呼应，既寓意生活年年富足富余，也借荷花传递了和美顺遂的美好祈愿。' }
+                3: { title: '连年有余', content: '娃娃象征多福吉祥，红鲤鱼、荷花与 "连年有余" 的字样呼应，既寓意生活年年富足富余，也借荷花传递了和美顺遂的美好祈愿。' },
+                7: { title: '剪纸作品', content: '这幅剪纸以细密刻工与对称构图呈现传统审美，表达对美好生活的祝愿。' }
             };
-            
-            const imageOptions = [11, 5, 3];
-            const randomIndex = imageOptions[Math.floor(Math.random() * imageOptions.length)];
-            
-            popupCut.style.backgroundImage = `url('${CUT_BASE}${randomIndex}.png')`;
-            popupTitleElement.innerHTML = contentMap[randomIndex].title;
+
+            const target = contentMap[imgId] ? imgId : 3;
+            popupCut.style.backgroundImage = `url('${CUT_BASE}${target}.png')`;
+            popupTitleElement.innerHTML = contentMap[target].title;
             popupTextElement.innerHTML = '';
-            popupTypeWriter(contentMap[randomIndex].content, 0);
+            popupTypeWriter(contentMap[target].content, 0);
             document.getElementById('popup').classList.add('active');
         }
 
@@ -446,7 +462,15 @@
         function createTile(imgId) {
             const tile = document.createElement('div');
             tile.className = 'tile';
-            tile.style.cursor = 'pointer';
+            tile.style.cursor = 'default';
+
+            // 仅 3 / 5 / 7 可点击并打开弹窗
+            const clickableMap = { 3: true, 5: true, 7: true };
+            const isClickable = !!clickableMap[imgId];
+            if (isClickable) {
+                tile.classList.add('is-clickable');
+                tile.style.cursor = 'pointer';
+            }
 
             const cut = document.createElement('div');
             cut.className = 'tile-cut';
@@ -461,9 +485,19 @@
             tile.appendChild(cut);
             tile.appendChild(frame);
 
-            tile.addEventListener('click', () => {
-                openPopup();
-            });
+            if (isClickable) {
+                const badge = document.createElement('img');
+                badge.className = 'finger-badge';
+                badge.alt = '';
+                badge.src = './assets/common/common-手指点击.png';
+                tile.appendChild(badge);
+            }
+
+            if (isClickable) {
+                tile.addEventListener('click', () => {
+                    openPopup(imgId);
+                });
+            }
 
             return tile;
         }
